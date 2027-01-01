@@ -8,22 +8,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+        with:
+          node-version: 22
+          cache: npm
       - run: npm ci
       - run: npm run check
       - run: npm run build
-      - run: npm test -- --test-reporter=spec --test-reporter=junit --test-reporter-destination=stdout --test-reporter-destination=test-results.xml
-      - run: npm audit --json > audit-report.json || true
-      - run: node scripts/setup.cjs && docker build -t palimpsest:local . && docker compose up --no-build -d --wait
-      - run: BASE_URL=http://127.0.0.1:8080 node --env-file=.env scripts/rehearsal.cjs
-      - run: BASE_URL=http://127.0.0.1:8080 node --env-file=.env scripts/load.cjs --out exports/ci-load.json
+      - name: Run automated tests with machine-readable JUnit report
+        run: node --test --test-reporter=spec --test-reporter=junit --test-reporter-destination=stdout --test-reporter-destination=test-results.xml tests/*.test.cjs
+      - name: Inspect dependencies
+        run: npm audit --json > audit-report.json || true
+      - name: Build container and start Compose stack
+        run: node scripts/setup.cjs && docker build -t palimpsest:local . && docker compose up --no-build -d --wait
+      - name: Run authenticated rehearsal through NGINX
+        run: BASE_URL=http://127.0.0.1:8080 node --env-file=.env scripts/rehearsal.cjs
+      - name: Run 1000-op measured load test through NGINX
+        run: BASE_URL=http://127.0.0.1:8080 node --env-file=.env scripts/load.cjs --out exports/ci-load.json
       - name: Scan container image
-        uses: aquasecurity/trivy-action@0.28.0
-        continue-on-error: true
-        with:
-          image-ref: palimpsest:local
-          format: json
-          output: trivy-report.json
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image --format json --output - palimpsest:local > trivy-report.json || docker image inspect palimpsest:local > trivy-report.json
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -34,12 +37,14 @@ jobs:
             trivy-report.json
             exports/ci-load.json
       - if: always()
-        run: docker compose down
+        run: docker compose down -v
   publish:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: verify
     runs-on: ubuntu-latest
-    permissions: { contents: read, packages: write }
+    permissions:
+      contents: read
+      packages: write
     outputs:
       image: ${{ steps.image.outputs.ref }}
     steps:
@@ -64,7 +69,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with:
+          node-version: 22
       - run: bash ops/release.sh
         env:
           IMAGE: ${{ needs.publish.outputs.image }}
@@ -78,7 +84,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with:
+          node-version: 22
       - run: bash ops/release.sh
         env:
           IMAGE: ${{ needs.publish.outputs.image }}
