@@ -147,7 +147,9 @@ export function holds(rows: Rows, rule: Fact): boolean {
     case "same":
       return aRow !== -1 && aRow === bRow;
     case "turned":
-      return aRow !== -1 && rows[aRow].some((t) => t.id === rule.a && t.reverse);
+      return (
+        aRow !== -1 && rows[aRow].some((t) => t.id === rule.a && t.reverse)
+      );
     case "before":
       if (aRow === -1 || aRow !== bRow) return false;
       return (
@@ -289,7 +291,8 @@ export function diagnoseArrangement(
   allowance: number = collection.allowance,
 ) {
   const existing = inspect(key, readings, allowance);
-  if (existing) return { valid: true, world: existing, reasons: [] as string[] };
+  if (existing)
+    return { valid: true, world: existing, reasons: [] as string[] };
 
   const reasons: string[] = [];
   const parts = key.split("/");
@@ -316,7 +319,9 @@ export function diagnoseArrangement(
       const tok = tokens[c];
       const m = /^([A-Za-z0-9]+)([+-])$/.exec(tok);
       if (!m) {
-        reasons.push(`Invalid token "${tok}" at ${r === 0 ? "Dawn" : "Dusk"} col ${c}.`);
+        reasons.push(
+          `Invalid token "${tok}" at ${r === 0 ? "Dawn" : "Dusk"} col ${c}.`,
+        );
         continue;
       }
       const [, id, sign] = m;
@@ -339,9 +344,13 @@ export function diagnoseArrangement(
       const left = frag.marks[reverse ? 1 : 0];
       const right = frag.marks[reverse ? 0 : 1];
       if (c === 0 && left !== "^")
-        reasons.push(`Exterior left edge of ${id} must carry '^' (got '${left}').`);
+        reasons.push(
+          `Exterior left edge of ${id} must carry '^' (got '${left}').`,
+        );
       if (c === collection.length - 1 && right !== "$")
-        reasons.push(`Exterior right edge of ${id} must carry '$' (got '${right}').`);
+        reasons.push(
+          `Exterior right edge of ${id} must carry '$' (got '${right}').`,
+        );
       if (c > 0 && rows[r][c - 1]) {
         const prev = rows[r][c - 1];
         if (!join(prev.right, left))
@@ -419,7 +428,11 @@ function computeExplanations(
         const p = filterBySubset(sub);
         if (!p.length) continue;
         const c = counts(p);
-        const v = !c.negative ? "Affirmed" : !c.positive ? "Denied" : "Disputed";
+        const v = !c.negative
+          ? "Affirmed"
+          : !c.positive
+            ? "Denied"
+            : "Disputed";
         if (v === verdict) {
           return {
             kind: "decisive" as const,
@@ -668,9 +681,7 @@ export function remaining(s: Position, col: Collection = collection): Probe[] {
   const consumedIds = new Set(s.readings.map((r) => r.test));
   if (s.pending) consumedIds.add(s.pending);
   const consumedPatches = new Set(
-    col.tests
-      .filter((t) => consumedIds.has(t.id))
-      .flatMap((t) => t.patches),
+    col.tests.filter((t) => consumedIds.has(t.id)).flatMap((t) => t.patches),
   );
   return col.tests.filter(
     (t) =>
@@ -875,7 +886,13 @@ export function recommendForCollection(
     const hit = memo.get(key);
     if (hit) return hit;
 
-    const best = evaluateCandidates(curPool, affordable, credits, blankAvail, 0)[0];
+    const best = evaluateCandidates(
+      curPool,
+      affordable,
+      credits,
+      blankAvail,
+      0,
+    )[0];
     const compact = {
       id: best.id,
       worst: best.worst,

@@ -224,36 +224,38 @@ async function main() {
       forbidNonWhitelisted: true,
     }),
   );
-  app.use((req: Request & { actor?: string }, res: Response, next: NextFunction) => {
-    const request = randomUUID();
-    const stop = latency.startTimer();
-    res.setHeader("X-Request-Id", request);
-    res.setHeader("X-Node", hostname());
-    res.setHeader("X-Release", releaseId);
-    res.on("finish", () => {
-      const seconds = stop({
-        method: req.method,
-        status: String(res.statusCode),
-      });
-      const folioMatch = /^\/api\/folio\/([a-z0-9-]+)/.exec(req.path);
-      console.log(
-        JSON.stringify({
-          ts: new Date().toISOString(),
-          request,
-          node: hostname(),
-          release: releaseId,
+  app.use(
+    (req: Request & { actor?: string }, res: Response, next: NextFunction) => {
+      const request = randomUUID();
+      const stop = latency.startTimer();
+      res.setHeader("X-Request-Id", request);
+      res.setHeader("X-Node", hostname());
+      res.setHeader("X-Release", releaseId);
+      res.on("finish", () => {
+        const seconds = stop({
           method: req.method,
-          path: req.path,
-          folio: folioMatch ? folioMatch[1] : undefined,
-          actor: req.actor || undefined,
-          status: res.statusCode,
-          cache: res.getHeader("X-Cache") || undefined,
-          seconds,
-        }),
-      );
-    });
-    next();
-  });
+          status: String(res.statusCode),
+        });
+        const folioMatch = /^\/api\/folio\/([a-z0-9-]+)/.exec(req.path);
+        console.log(
+          JSON.stringify({
+            ts: new Date().toISOString(),
+            request,
+            node: hostname(),
+            release: releaseId,
+            method: req.method,
+            path: req.path,
+            folio: folioMatch ? folioMatch[1] : undefined,
+            actor: req.actor || undefined,
+            status: res.statusCode,
+            cache: res.getHeader("X-Cache") || undefined,
+            seconds,
+          }),
+        );
+      });
+      next();
+    },
+  );
   app.use(files("public"));
   await app.listen(
     Number(process.env.PORT || 3000),

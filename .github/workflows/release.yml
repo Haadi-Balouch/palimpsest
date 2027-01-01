@@ -37,7 +37,7 @@ jobs:
             trivy-report.json
             exports/ci-load.json
       - if: always()
-        run: docker compose down -v
+        run: "[ -f .env ] && docker compose down -v || true"
   publish:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: verify

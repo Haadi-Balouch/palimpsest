@@ -122,10 +122,7 @@ export class Ledger {
   }
 
   async readWithMeta(id: string, cut?: number) {
-    const k =
-      cut === undefined
-        ? `folio:${id}:live`
-        : `folio:${id}:v${cut}`;
+    const k = cut === undefined ? `folio:${id}:live` : `folio:${id}:v${cut}`;
 
     if (cache?.isReady) {
       const cached = await cache.get(k).catch(() => null);

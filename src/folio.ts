@@ -138,10 +138,7 @@ export function decide(before: State, c: Command, actor: string): State {
   } else if (s.phase === "Pending" && c.action === "record") {
     if (!c.answer || c.test !== s.pending)
       throw new BadRequestException("Check pending inspection");
-    if (
-      c.answer === "blank" &&
-      s.readings.some((r) => r.answer === "blank")
-    ) {
+    if (c.answer === "blank" && s.readings.some((r) => r.answer === "blank")) {
       throw new BadRequestException(
         "At most one blank reading may occur per folio",
       );

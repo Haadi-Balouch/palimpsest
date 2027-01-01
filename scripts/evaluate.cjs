@@ -52,7 +52,10 @@ function summary(predict, dataset = testSet) {
     n: obs.length,
     brier: mean(obs),
     bands: bins.map((b, i) => ({
-      range: i === 4 ? "[0.8, 1.0]" : `[${(i / 5).toFixed(1)}, ${((i + 1) / 5).toFixed(1)})`,
+      range:
+        i === 4
+          ? "[0.8, 1.0]"
+          : `[${(i / 5).toFixed(1)}, ${((i + 1) / 5).toFixed(1)})`,
       n: b.length,
       predicted: mean(b.map((s) => s.p)),
       observed: mean(b.map((s) => s.y)),
@@ -76,7 +79,12 @@ const maxApiDiff = testSet.reduce((mx, r) => {
 // Compare operational model vs constant model on opening collection
 const operationalOpening = analyse([]);
 const constantOpening = analyse([], {
-  modelOverride: { version: "constant-1", kind: "constant", p: constantRate, w: [] },
+  modelOverride: {
+    version: "constant-1",
+    kind: "constant",
+    p: constantRate,
+    w: [],
+  },
 });
 
 console.log(
@@ -101,7 +109,8 @@ console.log(
           verdictSame: operationalOpening.verdict === constantOpening.verdict,
           totalSame: operationalOpening.total === constantOpening.total,
           denialsSame: operationalOpening.negative === constantOpening.negative,
-          affirmationsSame: operationalOpening.positive === constantOpening.positive,
+          affirmationsSame:
+            operationalOpening.positive === constantOpening.positive,
           pairsSame: operationalOpening.pairs === constantOpening.pairs,
         },
         operational: {

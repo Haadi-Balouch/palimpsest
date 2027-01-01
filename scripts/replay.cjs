@@ -57,7 +57,5 @@ if (compareFile) {
   );
   if (!agrees || earliestDivergence) process.exitCode = 1;
 } else {
-  console.log(
-    JSON.stringify({ ...result, earliestDivergence }, null, 2),
-  );
+  console.log(JSON.stringify({ ...result, earliestDivergence }, null, 2));
 }

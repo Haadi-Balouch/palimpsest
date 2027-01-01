@@ -154,7 +154,9 @@ async function run() {
   readLatencies.sort((a, b) => a - b);
   allLatencies.sort((a, b) => a - b);
   const percentile = (arr, p) =>
-    arr.length ? arr[Math.min(arr.length - 1, Math.ceil(arr.length * p) - 1)] : null;
+    arr.length
+      ? arr[Math.min(arr.length - 1, Math.ceil(arr.length * p) - 1)]
+      : null;
 
   const summary = {
     runId: RUN_ID,
