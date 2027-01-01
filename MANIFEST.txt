@@ -9,6 +9,7 @@ data/flood.json
 data/hearing.json
 data/model.json
 Dockerfile
+docs/au-logo.png
 docs/Final_Exam_Report_241838.html
 docs/OPERATIONS_GUIDE.md
 docs/screenshots/01-login-dark.png
