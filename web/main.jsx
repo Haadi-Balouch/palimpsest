@@ -85,10 +85,10 @@ const fact = (r) =>
       : `${r.a} ${r.kind === "same" ? "with" : "precedes"} ${r.b}`;
 
 const VERDICT_META = {
-  Affirmed: { icon: "✓", cls: "verdict-affirmed", label: "AFFIRMED" },
-  Denied: { icon: "✕", cls: "verdict-denied", label: "DENIED" },
-  Disputed: { icon: "⚖", cls: "verdict-disputed", label: "DISPUTED" },
-  Conflict: { icon: "⚠", cls: "verdict-conflict", label: "CONFLICT" },
+  Affirmed: { icon: "✓", cls: "tone-ok", label: "Affirmed" },
+  Denied: { icon: "✕", cls: "tone-danger", label: "Denied" },
+  Disputed: { icon: "⚖", cls: "tone-warn", label: "Disputed" },
+  Conflict: { icon: "⚠", cls: "tone-danger", label: "Conflict" },
 };
 
 const PHASES = ["Sealed", "Study", "Pending", "Review", "Published"];
@@ -98,6 +98,56 @@ const edgesMatch = (left, right) => {
     return false;
   return left === "?" || right === "?" || left === right;
 };
+
+function BrandMark() {
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className="brand-svg"
+    >
+      <rect
+        x="2.5"
+        y="4"
+        width="19"
+        height="5.5"
+        rx="1.5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+      <rect
+        x="2.5"
+        y="14.5"
+        width="19"
+        height="5.5"
+        rx="1.5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeDasharray="3 2"
+      />
+      <line
+        x1="9"
+        y1="4"
+        x2="9"
+        y2="9.5"
+        stroke="currentColor"
+        strokeWidth="1.3"
+      />
+      <line
+        x1="15"
+        y1="14.5"
+        x2="15"
+        y2="20"
+        stroke="currentColor"
+        strokeWidth="1.3"
+      />
+      <circle cx="15" cy="6.75" r="1.4" fill="currentColor" />
+    </svg>
+  );
+}
 
 function useFolio(id, onExpired) {
   const [folio, set] = useState(null);
@@ -140,6 +190,12 @@ function Login({ enter }) {
   const location = useLocation();
   const navigate = useNavigate();
 
+  const roles = [
+    { id: "curator", title: "Curator", desc: "Open, authorise & submit" },
+    { id: "examiner", title: "Examiner", desc: "Record & revise readings" },
+    { id: "historian", title: "Historian", desc: "Review & publish finding" },
+  ];
+
   async function login(e) {
     e.preventDefault();
     try {
@@ -158,86 +214,114 @@ function Login({ enter }) {
   }
 
   return (
-    <main className="auth-shell">
-      <div className="auth-card">
-        <div className="crest-badge">ROYAL ARCHIVE OF AVAR · CS-301L</div>
-        <h1>Palimpsest</h1>
-        <p className="auth-lead">
-          Two witness depositions survive in narrow strips. One word of negation
-          remains. Authenticate to enter your console desk.
+    <main className="auth-page">
+      <div className="auth-panel">
+        <div className="auth-eyebrow">
+          <BrandMark />
+          <span>Royal Archive of Avar · Digital Studio</span>
+        </div>
+        <h1 className="auth-title">Palimpsest</h1>
+        <p className="auth-subtitle">
+          Two witness depositions survive in narrow paper strips. Between them,
+          the word <em>“not”</em> appears once. Select your desk to enter.
         </p>
+
         <form onSubmit={login}>
-          <label>
-            Console Desk
-            <select value={name} onChange={(e) => user(e.target.value)}>
-              <option value="curator">Curator — Conservation Desk</option>
-              <option value="examiner">Examiner — Transcription Desk</option>
-              <option value="historian">Historian — Publication Desk</option>
-            </select>
-          </label>
-          <label>
-            Desk Access Phrase
+          <div className="field-label">Select Console Desk</div>
+          <div className="role-cards" role="radiogroup" aria-label="Console">
+            {roles.map((r) => (
+              <button
+                type="button"
+                key={r.id}
+                role="radio"
+                aria-checked={name === r.id}
+                className={"role-card" + (name === r.id ? " is-selected" : "")}
+                onClick={() => user(r.id)}
+              >
+                <strong>{r.title}</strong>
+                <span>{r.desc}</span>
+              </button>
+            ))}
+          </div>
+
+          <label className="field-block">
+            <span className="field-label">Desk Access Phrase</span>
             <input
               required
               type="password"
-              placeholder="Enter desk password"
+              placeholder={`Enter ${name} access phrase`}
               value={password}
               onChange={(e) => pass(e.target.value)}
+              autoFocus
             />
           </label>
-          <button type="submit" className="btn-primary-wide">
-            Enter Archive Studio
+
+          <button type="submit" className="btn-ink btn-block">
+            Enter Studio as {name.charAt(0).toUpperCase() + name.slice(1)}
           </button>
-          {error && <p role="alert">{error}</p>}
+
+          {error && (
+            <p role="alert" className="notice-error mt-3 mb-0">
+              {error}
+            </p>
+          )}
         </form>
-        <div className="auth-hint">
-          <small>Local Development Credentials</small>
-          <div>
-            <code>curator-local</code> · <code>examiner-local</code> ·{" "}
-            <code>historian-local</code>
-          </div>
+
+        <div className="auth-footnote">
+          <span>Local desk phrases:</span>
+          <code>curator-local</code>
+          <code>examiner-local</code>
+          <code>historian-local</code>
         </div>
       </div>
     </main>
   );
 }
 
-function PhaseStepper({ phase, budget, maxBudget, blankRemaining }) {
+function PhaseBar({ c, id, s }) {
+  const curIdx = PHASES.indexOf(s.phase);
   return (
-    <div className="phase-bar" aria-label="Folio workflow progress">
-      <div className="stepper">
-        {PHASES.map((p, idx) => {
-          const curIdx = PHASES.indexOf(phase);
-          const cls =
-            p === phase
-              ? "step-item step-current"
-              : idx < curIdx
-                ? "step-item step-done"
-                : "step-item";
-          return (
-            <span key={p} className={cls}>
-              {idx < curIdx ? "✓ " : p === phase ? "● " : ""}
-              {p}
-            </span>
-          );
-        })}
+    <div className="context-strip" aria-label="Folio status and workflow">
+      <div className="context-left">
+        <span className="context-collection">{c.name}</span>
+        <span className="divider-dot" aria-hidden="true">
+          ·
+        </span>
+        <code className="folio-code">{id}</code>
+        <span className="divider-dot" aria-hidden="true">
+          ·
+        </span>
+        <span className="context-meta">v{s.version}</span>
       </div>
-      <div className="budget-pills">
-        <span className="pill-info">
-          Credits:{" "}
-          {Array.from({ length: maxBudget }, (_, i) => (
-            <span
-              key={i}
-              className={i < budget ? "pip pip-on" : "pip pip-off"}
-              aria-hidden="true"
-            />
-          ))}{" "}
+
+      <div className="phase-track" aria-label={`Current phase ${s.phase}`}>
+        {PHASES.map((p, idx) => (
+          <span
+            key={p}
+            className={
+              "phase-node" +
+              (p === s.phase
+                ? " is-active"
+                : idx < curIdx
+                  ? " is-complete"
+                  : "")
+            }
+          >
+            {idx < curIdx ? "✓ " : p === s.phase ? "● " : ""}
+            {p}
+          </span>
+        ))}
+      </div>
+
+      <div className="context-right">
+        <span className="resource-pill">
+          Credits{" "}
           <strong>
-            {budget}/{maxBudget}
+            {s.budget}/{c.budget}
           </strong>
         </span>
-        <span className="pill-info">
-          Blank Allowance: <strong>{blankRemaining ? "1 left" : "Used"}</strong>
+        <span className="resource-pill">
+          Blank <strong>{s.blankRemaining ? "1 left" : "Used"}</strong>
         </span>
       </div>
     </div>
@@ -247,45 +331,49 @@ function PhaseStepper({ phase, budget, maxBudget, blankRemaining }) {
 function Finding({ f }) {
   const vm = VERDICT_META[f.verdict] || VERDICT_META.Disputed;
   const denialPct = f.confidence == null ? 0 : Math.round(f.confidence * 100);
+
   return (
-    <section className="metrics" aria-label="Archive finding summary">
-      <div className={"metric-card " + vm.cls}>
-        <small>Archive Finding</small>
-        <strong>
-          {vm.icon} {vm.label}
-        </strong>
-        <span className="metric-sub">
+    <section className="kpi-strip" aria-label="Archive finding summary">
+      <div className="kpi-cell">
+        <span className="kpi-label">Archive Finding</span>
+        <div className={"kpi-value " + vm.cls}>
+          <span aria-hidden="true">{vm.icon}</span> {vm.label}
+        </div>
+        <span className="kpi-sub">
           {f.modelVersion} · {f.collectionRevision}
         </span>
       </div>
-      <div className="metric-card">
-        <small>Surviving Arrangements</small>
-        <strong>{f.total}</strong>
-        <span className="metric-sub">
+
+      <div className="kpi-cell">
+        <span className="kpi-label">Surviving Physical</span>
+        <div className="kpi-value">{f.total}</div>
+        <span className="kpi-sub">
           {f.distinctTranscriptions ?? "—"} distinct sentence pair(s)
         </span>
       </div>
-      <div className="metric-card">
-        <small>Denials / Affirmations</small>
-        <strong>
-          {f.negative} / {f.positive}
-        </strong>
-        <span className="metric-sub">
-          {f.pairs} opposing pair{f.pairs === 1 ? "" : "s"} (D × A)
-        </span>
+
+      <div className="kpi-cell">
+        <span className="kpi-label">Denials / Affirmations</span>
+        <div className="kpi-value">
+          {f.negative} <span className="kpi-slash">/</span> {f.positive}
+        </div>
+        <span className="kpi-sub">{f.pairs} opposing pairs (D × A)</span>
       </div>
-      <div className="metric-card">
-        <small>Seam Weight for Denial</small>
-        <strong>{f.confidence == null ? "—" : pct(f.confidence)}</strong>
+
+      <div className="kpi-cell">
+        <span className="kpi-label">Weight for Denial</span>
+        <div className="kpi-value">
+          {f.confidence == null ? "—" : pct(f.confidence)}
+        </div>
         {f.confidence != null ? (
           <div
-            className="weight-bar"
+            className="hair-meter"
             aria-label={`Denial weight ${denialPct}%`}
           >
-            <div className="weight-fill" style={{ width: `${denialPct}%` }} />
+            <div className="hair-fill" style={{ width: `${denialPct}%` }} />
           </div>
         ) : (
-          <span className="metric-sub">No admissible arrangement</span>
+          <span className="kpi-sub">No admissible witness</span>
         )}
       </div>
     </section>
@@ -296,10 +384,10 @@ function MuseumPlaque({ label }) {
   if (!label) return null;
   const words = label.trim().split(/\s+/).length;
   return (
-    <section className="plaque" aria-label="Museum inscription label">
-      <div className="plaque-head">
-        <small>PROPOSED MUSEUM WALL INSCRIPTION</small>
-        <span className="badge-tag">{words} / 90 words</span>
+    <section className="gallery-plaque" aria-label="Proposed museum label">
+      <div className="plaque-meta">
+        <span className="eyebrow">Gallery Inscription Label</span>
+        <span className="micro-pill">{words} / 90 words</span>
       </div>
       <blockquote>{label}</blockquote>
     </section>
@@ -338,31 +426,34 @@ function Witness({ code, compareTo, heading }) {
   const fragById = Object.fromEntries(c.fragments.map((f) => [f.id, f]));
 
   return (
-    <div className="paper">
-      <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-        <div>
-          {heading && <small className="d-block">{heading}</small>}
+    <article className="sheet-card">
+      <div className="sheet-head">
+        <div className="d-flex align-items-center gap-2 flex-wrap">
+          {heading && <span className="eyebrow">{heading}</span>}
           <span
             className={
-              "badge-tag " + (item.denied ? "tag-denial" : "tag-affirm")
+              "verdict-tag " + (item.denied ? "tag-denial" : "tag-affirm")
             }
           >
             {item.denied
-              ? "✕ [DENIAL] Queen shares row with NOT"
+              ? "✕ [DENIAL] Queen with NOT"
               : "✓ [AFFIRMATION] Queen apart from NOT"}
           </span>
         </div>
-        <code className="key-pill">{item.key}</code>
+        <code className="key-mono">{item.key}</code>
       </div>
 
       {item.lines.map((text, rowIdx) => (
-        <div key={rowIdx} className="deposition-row">
-          <div className="row-label">
-            <small>{rowIdx ? "DUSK (LOWER ROW)" : "DAWN (UPPER ROW)"}</small>
-            <code>{item.names[rowIdx].join(" · ")}</code>
+        <div key={rowIdx} className="vitrine-row">
+          <div className="vitrine-row-head">
+            <span className="eyebrow">
+              {rowIdx ? "Dusk · Lower Deposition" : "Dawn · Upper Deposition"}
+            </span>
+            <span className="mono-muted">{item.names[rowIdx].join(" · ")}</span>
           </div>
+
           <div
-            className="strip-row"
+            className="strip-rail"
             role="list"
             aria-label={rowIdx ? "Dusk row" : "Dawn row"}
           >
@@ -377,81 +468,92 @@ function Witness({ code, compareTo, heading }) {
                 <button
                   type="button"
                   key={colIdx}
-                  className={"strip-chip" + (diff ? " strip-diff" : "")}
+                  className={"strip-tile" + (diff ? " is-diff" : "")}
                   onClick={() =>
                     dispatch(selectionSlice.actions.inspectFragment(id))
                   }
-                  title={`Click to inspect fragment ${id}`}
+                  title={`Inspect fragment ${id}`}
                 >
-                  <div className="strip-edges">
-                    <span className="edge-mark">{left}</span>
-                    <small>
-                      {tok} {diff ? "[DIFF]" : ""}
-                    </small>
-                    <span className="edge-mark">{right}</span>
+                  <div className="strip-tile-top">
+                    <span className="edge-tag">{left}</span>
+                    <span className="strip-id">
+                      {tok}
+                      {diff ? " · DIFF" : ""}
+                    </span>
+                    <span className="edge-tag">{right}</span>
                   </div>
-                  <span className="strip-word">{frag?.words || id}</span>
+                  <span className="strip-phrase">{frag?.words || id}</span>
                 </button>
               );
             })}
           </div>
-          <p className="sentence-text">“{text}”</p>
+
+          <p className="deposition-quote">“{text}”</p>
         </div>
       ))}
 
-      <details>
+      <details className="clean-details">
         <summary>
-          Seam Score {item.score.toFixed(4)} · Disputed Legacy Boxes:{" "}
-          {item.rejected.length}
+          Seam Analysis · log-score {item.score.toFixed(4)} ·{" "}
+          {item.rejected.length} disputed legacy box
+          {item.rejected.length === 1 ? "" : "es"}
         </summary>
-        {item.rejected.length === 0 ? (
-          <p className="mt-2 mb-2">Agrees completely with every legacy box.</p>
-        ) : (
-          <div className="mt-2 mb-2">
-            <strong>Disagreed legacy cards grouped by box:</strong>
-            {Object.entries(item.disagreedByBox || {}).map(([box, cards]) => (
-              <div key={box} className="ms-2 mt-1">
-                <span className="badge-tag">{box}</span>{" "}
-                {cards
-                  .map(
-                    (card) =>
-                      `${fact(card)} (catalogue: ${card.yes ? "yes" : "no"})`,
-                  )
-                  .join("; ")}
-              </div>
-            ))}
+        <div className="details-body">
+          {item.rejected.length === 0 ? (
+            <p className="muted-note mb-2">
+              Consistent with all legacy catalogue boxes.
+            </p>
+          ) : (
+            <div className="mb-3">
+              <div className="eyebrow mb-1">Disagreed Cards by Box</div>
+              {Object.entries(item.disagreedByBox || {}).map(([box, cards]) => (
+                <div key={box} className="mb-1">
+                  <span className="micro-pill">{box}</span>{" "}
+                  <span className="muted-note">
+                    {cards
+                      .map(
+                        (card) =>
+                          `${fact(card)} (recorded ${card.yes ? "yes" : "no"})`,
+                      )
+                      .join("; ")}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="table-responsive">
+            <table className="clean-table">
+              <thead>
+                <tr>
+                  <th>Seam</th>
+                  <th>Ink</th>
+                  <th>Fibres</th>
+                  <th>Gap</th>
+                  <th>Join Prob</th>
+                </tr>
+              </thead>
+              <tbody>
+                {item.seams.map((e, i) => (
+                  <tr key={e.from + "-" + i}>
+                    <td>
+                      <code>
+                        {e.from} → {e.to}
+                      </code>
+                    </td>
+                    <td>{e.ink}</td>
+                    <td>{e.fibres}</td>
+                    <td>{e.gap}</td>
+                    <td>
+                      <strong>{pct(e.p)}</strong>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        )}
-        <table>
-          <thead>
-            <tr>
-              <th>Internal Seam</th>
-              <th>Ink Sim</th>
-              <th>Fibre Sim</th>
-              <th>Height Gap</th>
-              <th>Join Prob</th>
-            </tr>
-          </thead>
-          <tbody>
-            {item.seams.map((e, i) => (
-              <tr key={e.from + "-" + i}>
-                <td>
-                  <code>
-                    {e.from} → {e.to}
-                  </code>
-                </td>
-                <td>{e.ink}</td>
-                <td>{e.fibres}</td>
-                <td>{e.gap}</td>
-                <td>
-                  <strong>{pct(e.p)}</strong>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        </div>
       </details>
-    </div>
+    </article>
   );
 }
 
@@ -528,19 +630,25 @@ function InteractiveBuilder({ onAdmitted }) {
   };
 
   return (
-    <div className="paper">
-      <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <h3 className="m-0">Interactive Strip Bench (Swap &amp; Reverse)</h3>
-        <code className="key-pill">{keyStr}</code>
+    <div className="sheet-card">
+      <div className="sheet-head">
+        <div>
+          <span className="eyebrow">Hands-On Reconstruction</span>
+          <h3 className="card-heading">Interactive Strip Bench</h3>
+        </div>
+        <code className="key-mono">{keyStr}</code>
       </div>
-      <p className="text-muted-custom mt-1 mb-2">
-        Click any two strips to exchange them, or press ↻ to reverse turnable
-        strips. Live seam markers show edge compatibility.
+      <p className="muted-note mb-3">
+        Click any two strips to exchange positions, or press ↻ to reverse
+        permitted strips. Seam indicators update live as you work.
       </p>
+
       {rows.map((row, r) => (
-        <div key={r} className="mb-2">
-          <small>{r === 0 ? "DAWN BENCH" : "DUSK BENCH"}</small>
-          <div className="strip-row align-items-center">
+        <div key={r} className="vitrine-row">
+          <div className="vitrine-row-head">
+            <span className="eyebrow">{r === 0 ? "Dawn Row" : "Dusk Row"}</span>
+          </div>
+          <div className="strip-rail align-items-center">
             {row.map((tok, col) => {
               const id = tok.slice(0, -1);
               const rev = tok.endsWith("-");
@@ -565,31 +673,29 @@ function InteractiveBuilder({ onAdmitted }) {
                 <React.Fragment key={col}>
                   {col > 0 && (
                     <span
-                      className={prevOk ? "seam-ok" : "seam-bad"}
-                      title={prevOk ? "Seam marks compatible" : "Seam mismatch"}
+                      className={prevOk ? "seam-dot-ok" : "seam-dot-bad"}
+                      title={prevOk ? "Seam marks agree" : "Seam mismatch"}
                     >
                       {prevOk ? "·" : "✕"}
                     </span>
                   )}
-                  <div
-                    className={"desk-slot" + (isSel ? " desk-selected" : "")}
-                  >
+                  <div className={"bench-tile" + (isSel ? " is-picked" : "")}>
                     <button
                       type="button"
-                      className="slot-btn"
+                      className="bench-main"
                       onClick={() => handleSlotClick(r, col)}
                       aria-pressed={isSel}
                     >
-                      <small>
+                      <span className="strip-id">
                         c{col} · {tok} [{left}
                         {right}]
-                      </small>
-                      <span>{frag?.words || id}</span>
+                      </span>
+                      <span className="strip-phrase">{frag?.words || id}</span>
                     </button>
                     {frag?.turn && (
                       <button
                         type="button"
-                        className="turn-btn"
+                        className="bench-turn"
                         onClick={() => toggleOrientation(r, col)}
                         aria-label={`Reverse fragment ${id}`}
                         title={`Reverse ${id}`}
@@ -604,13 +710,14 @@ function InteractiveBuilder({ onAdmitted }) {
           </div>
         </div>
       ))}
-      <div className="mt-2 d-flex flex-wrap gap-2">
-        <button type="button" onClick={checkDraft}>
-          Validate Arrangement
+
+      <div className="d-flex flex-wrap gap-2 mt-3">
+        <button type="button" className="btn-ink" onClick={checkDraft}>
+          Check Arrangement
         </button>
         <button
           type="button"
-          className="btn-secondary-custom"
+          className="btn-ghost"
           onClick={() => {
             setRows(defaultRows);
             setSelected(null);
@@ -620,19 +727,18 @@ function InteractiveBuilder({ onAdmitted }) {
           Reset Bench
         </button>
       </div>
+
       {feedback && (
-        <div role="status" className="mt-2">
+        <div role="status" className="mt-3">
           {feedback.valid ? (
-            <div className="alert-ok">
-              <strong>✓ Admitted:</strong> {feedback.key} (score{" "}
-              {feedback.score.toFixed(4)})
+            <div className="notice-ok">
+              <strong>✓ Admitted:</strong> <code>{feedback.key}</code> ·
+              log-score {feedback.score.toFixed(4)}
             </div>
           ) : (
-            <div role="alert">
-              <strong>
-                ✕ Rejected placement (your other choices are preserved):
-              </strong>
-              <ul className="mb-0 mt-1">
+            <div role="alert" className="notice-error">
+              <strong>✕ Placement rejected (other choices preserved):</strong>
+              <ul className="mb-0 mt-1 ps-3">
                 {(feedback.reasons || ["Not admitted"]).map((reason, i) => (
                   <li key={i}>{reason}</li>
                 ))}
@@ -651,6 +757,7 @@ function Table() {
   const { pinned, inspectedFragment } = useSelector((v) => v);
   const dispatch = useDispatch();
   const [draft, edit] = useState("");
+  const [subTab, setSubTab] = useState("witnesses");
   const [notice, report] = useState("");
   const [tempAllowance, setTempAllowance] = useState(String(c.allowance));
   const [allowancePreview, setAllowancePreview] = useState(null);
@@ -681,333 +788,419 @@ function Table() {
       <Finding f={f} />
       <MuseumPlaque label={f.museumLabel} />
 
-      <div className="row g-4">
-        <section className="col-xl-7 col-lg-7">
-          <h2>Reading Table &amp; Competing Witnesses</h2>
+      <div className="row g-4 align-items-start">
+        <section className="col-lg-8">
+          <div className="section-bar">
+            <h2 className="section-title">Reading Table</h2>
+            <div className="segmented" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={subTab === "witnesses"}
+                className={subTab === "witnesses" ? "is-on" : ""}
+                onClick={() => setSubTab("witnesses")}
+              >
+                Witnesses &amp; Ranking
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={subTab === "bench"}
+                className={subTab === "bench" ? "is-on" : ""}
+                onClick={() => setSubTab("bench")}
+              >
+                Strip Bench
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={subTab === "research"}
+                className={subTab === "research" ? "is-on" : ""}
+                onClick={() => setSubTab("research")}
+              >
+                Key &amp; Allowance Lab
+              </button>
+            </div>
+          </div>
 
-          {choices.length > 0 ? (
+          {subTab === "witnesses" && (
             <>
-              <div className="d-flex flex-wrap gap-2 align-items-end mb-2">
-                <label className="flex-grow-1 m-0">
-                  Selected Reconstruction
-                  <select
-                    value={activeKey}
-                    onChange={(e) => edit(e.target.value)}
-                  >
-                    {choices.map((v, i) => (
-                      <option key={v} value={v}>
-                        #{i + 1} · {v}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button
-                  type="button"
-                  onClick={() =>
-                    dispatch(selectionSlice.actions.setPinned([activeKey]))
-                  }
-                >
-                  Pin for Comparison
-                </button>
-                {f.contrast && (
-                  <button
-                    type="button"
-                    className="btn-secondary-custom"
-                    onClick={() => edit(f.contrast)}
-                  >
-                    Challenge (Opposing Reading)
-                  </button>
-                )}
-              </div>
+              {choices.length > 0 ? (
+                <>
+                  <div className="toolbar-row">
+                    <label className="flex-grow-1 m-0">
+                      <span className="sr-only">Choose reconstruction</span>
+                      <select
+                        value={activeKey}
+                        onChange={(e) => edit(e.target.value)}
+                      >
+                        {choices.map((v, i) => (
+                          <option key={v} value={v}>
+                            #{i + 1} · {v}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      onClick={() =>
+                        dispatch(selectionSlice.actions.setPinned([activeKey]))
+                      }
+                    >
+                      Pin Witness
+                    </button>
+                    {f.contrast && (
+                      <button
+                        type="button"
+                        className="btn-ink"
+                        onClick={() => edit(f.contrast)}
+                      >
+                        Challenge · Opposing Reading
+                      </button>
+                    )}
+                  </div>
 
-              <Witness
-                code={activeKey}
-                compareTo={pinned[0] || f.contrast}
-                heading="ACTIVE WITNESS"
-              />
+                  <Witness
+                    code={activeKey}
+                    compareTo={pinned[0] || f.contrast}
+                    heading="Active Witness"
+                  />
 
-              {pinned[0] && (
-                <Witness
-                  code={pinned[0]}
-                  compareTo={activeKey}
-                  heading="PINNED COMPARISON WITNESS"
-                />
-              )}
+                  {pinned[0] && (
+                    <Witness
+                      code={pinned[0]}
+                      compareTo={activeKey}
+                      heading="Pinned Comparison"
+                    />
+                  )}
 
-              <div className="paper">
-                <h3 className="mt-0">Top Ranked Surviving Arrangements</h3>
-                <div className="table-responsive">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>#</th>
-                        <th>Reading</th>
-                        <th>Score</th>
-                        <th>Weight</th>
-                        <th>Boxes</th>
-                        <th>Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {f.candidates.slice(0, 6).map((cand, idx) => (
-                        <tr key={cand.key}>
-                          <td>{idx + 1}</td>
-                          <td>
-                            <span
+                  <div className="sheet-card">
+                    <div className="sheet-head">
+                      <h3 className="card-heading">
+                        Top Ranked Surviving Arrangements
+                      </h3>
+                      <span className="micro-pill">
+                        Showing {Math.min(6, f.candidates.length)} of {f.total}
+                      </span>
+                    </div>
+                    <div className="table-responsive">
+                      <table className="clean-table">
+                        <thead>
+                          <tr>
+                            <th>#</th>
+                            <th>Classification &amp; Key</th>
+                            <th>Score</th>
+                            <th>Weight</th>
+                            <th>Boxes</th>
+                            <th />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {f.candidates.slice(0, 6).map((cand, idx) => (
+                            <tr
+                              key={cand.key}
                               className={
-                                "badge-tag " +
-                                (cand.denied ? "tag-denial" : "tag-affirm")
+                                cand.key === activeKey ? "row-selected" : ""
                               }
                             >
-                              {cand.denied ? "DENIAL" : "AFFIRM"}
-                            </span>{" "}
-                            <code>{cand.key}</code>
-                          </td>
-                          <td>{cand.score.toFixed(3)}</td>
-                          <td>{pct(cand.weight)}</td>
-                          <td>{cand.rejected.length}</td>
-                          <td>
-                            <button
-                              type="button"
-                              className="btn-sm-custom"
-                              onClick={() => edit(cand.key)}
-                            >
-                              Inspect
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+                              <td>{idx + 1}</td>
+                              <td>
+                                <span
+                                  className={
+                                    "verdict-tag " +
+                                    (cand.denied ? "tag-denial" : "tag-affirm")
+                                  }
+                                >
+                                  {cand.denied ? "DENIAL" : "AFFIRM"}
+                                </span>{" "}
+                                <code className="key-mono">{cand.key}</code>
+                              </td>
+                              <td>{cand.score.toFixed(3)}</td>
+                              <td>{pct(cand.weight)}</td>
+                              <td>{cand.rejected.length}</td>
+                              <td className="text-end">
+                                <button
+                                  type="button"
+                                  className="btn-xs"
+                                  onClick={() => edit(cand.key)}
+                                >
+                                  Inspect
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
 
-              {f.comparison && (
-                <div className="paper">
-                  <h3 className="mt-0">
-                    Strongest Denial vs. Strongest Affirmation (Top Seam
-                    Drivers)
-                  </h3>
-                  <p className="text-muted-custom mb-2">
-                    Changed positions:{" "}
-                    {f.comparison.changedPositions
-                      .map((p) => `${p.row}[c${p.col}]: ${p.a} vs ${p.b}`)
-                      .join(" · ")}
-                  </p>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Denial Seam</th>
-                        <th>Affirmation Seam</th>
-                        <th>Δ log(p)</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {f.comparison.seamDiffs.slice(0, 4).map((d, i) => (
-                        <tr key={i}>
-                          <td>
-                            <code>{d.aSeam}</code> ({d.aLogP.toFixed(4)})
-                          </td>
-                          <td>
-                            <code>{d.bSeam}</code> ({d.bLogP.toFixed(4)})
-                          </td>
-                          <td>
-                            <strong>
-                              {d.delta >= 0 ? "+" : ""}
-                              {d.delta.toFixed(4)}
-                            </strong>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  {f.comparison && (
+                    <div className="sheet-card">
+                      <h3 className="card-heading mb-1">
+                        Strongest Denial vs. Strongest Affirmation
+                      </h3>
+                      <p className="muted-note mb-3">
+                        Changed positions:{" "}
+                        {f.comparison.changedPositions
+                          .map((p) => `${p.row}[c${p.col}]: ${p.a} → ${p.b}`)
+                          .join(" · ")}
+                      </p>
+                      <div className="table-responsive">
+                        <table className="clean-table">
+                          <thead>
+                            <tr>
+                              <th>Denial Seam</th>
+                              <th>Affirmation Seam</th>
+                              <th>Δ log(p)</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {f.comparison.seamDiffs.slice(0, 4).map((d, i) => (
+                              <tr key={i}>
+                                <td>
+                                  <code>{d.aSeam}</code>{" "}
+                                  <span className="muted-note">
+                                    ({d.aLogP.toFixed(4)})
+                                  </span>
+                                </td>
+                                <td>
+                                  <code>{d.bSeam}</code>{" "}
+                                  <span className="muted-note">
+                                    ({d.bLogP.toFixed(4)})
+                                  </span>
+                                </td>
+                                <td>
+                                  <strong>
+                                    {d.delta >= 0 ? "+" : ""}
+                                    {d.delta.toFixed(4)}
+                                  </strong>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div role="alert" className="notice-error">
+                  <strong>Conflict:</strong> No physical arrangement survives
+                  the active evidence. Open the <strong>Ledger</strong> tab to
+                  inspect the minimal inconsistent subset and restoring
+                  withdrawal, or revise a transcript on the{" "}
+                  <strong>Inspections</strong> desk.
                 </div>
               )}
             </>
-          ) : (
-            <div role="alert" className="mb-3">
-              <strong>Conflict:</strong> No physical arrangement survives the
-              active evidence. Review the Ledger tab for the minimal
-              inconsistent subset and minimal withdrawal, or revise a transcript
-              on the Inspections desk.
-            </div>
           )}
 
-          <InteractiveBuilder onAdmitted={(k) => edit(k)} />
-
-          <div className="paper">
-            <h3 className="mt-0">Manual Key Check &amp; Allowance Research</h3>
-            <form
-              className="d-flex flex-wrap gap-2 align-items-end mb-3"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const val = e.target.order.value.trim();
-                run(async () => {
-                  const data = await api(path + "/check", { key: val });
-                  if (data.valid) {
-                    report("✓ Admitted");
-                    edit(data.key);
-                  } else {
-                    report("✕ Rejected: " + (data.reasons || []).join(" "));
-                  }
-                });
+          {subTab === "bench" && (
+            <InteractiveBuilder
+              onAdmitted={(k) => {
+                edit(k);
+                setSubTab("witnesses");
               }}
-            >
-              <label className="flex-grow-1 m-0">
-                Full Arrangement Key
+            />
+          )}
+
+          {subTab === "research" && (
+            <div className="sheet-card">
+              <h3 className="card-heading">Manual Arrangement Key Check</h3>
+              <form
+                className="toolbar-row mb-3"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const val = e.target.order.value.trim();
+                  run(async () => {
+                    const data = await api(path + "/check", { key: val });
+                    if (data.valid) {
+                      report("✓ Admitted into surviving set");
+                      edit(data.key);
+                    } else {
+                      report("✕ Rejected: " + (data.reasons || []).join(" "));
+                    }
+                  });
+                }}
+              >
                 <input
                   name="order"
+                  className="flex-grow-1"
+                  aria-label="Manual order key"
                   placeholder="A+.Q+.D+.I+.O+.H+/B+.W+.E+.N+.P+.G+"
                   required
                 />
-              </label>
-              <button type="submit">Check Key</button>
-            </form>
-            {notice && <p role="status">{notice}</p>}
+                <button type="submit" className="btn-ink">
+                  Check Key
+                </button>
+              </form>
+              {notice && (
+                <p role="status" className="muted-note">
+                  {notice}
+                </p>
+              )}
 
-            <form
-              className="d-flex flex-wrap gap-2 align-items-end"
-              onSubmit={(e) => {
-                e.preventDefault();
-                run(async () => {
-                  const res = await api(
-                    `${path}/analysis?allowance=${encodeURIComponent(tempAllowance)}`,
-                  );
-                  setAllowancePreview(res);
-                });
-              }}
-            >
-              <label className="m-0">
-                Temporary Box Allowance (read-only)
+              <hr className="hair-divider" />
+
+              <h3 className="card-heading">
+                Temporary Disputed-Box Allowance (Read-Only)
+              </h3>
+              <p className="muted-note mb-2">
+                Explore how relaxing or tightening legacy box disputes changes
+                admissibility without mutating the opened folio.
+              </p>
+              <form
+                className="toolbar-row"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  run(async () => {
+                    const res = await api(
+                      `${path}/analysis?allowance=${encodeURIComponent(tempAllowance)}`,
+                    );
+                    setAllowancePreview(res);
+                  });
+                }}
+              >
                 <input
                   type="number"
                   min="0"
                   max="12"
+                  aria-label="Temporary box allowance"
                   value={tempAllowance}
                   onChange={(e) => setTempAllowance(e.target.value)}
+                  style={{ width: 96 }}
                 />
-              </label>
-              <button type="submit" className="btn-secondary-custom">
-                Test Allowance
-              </button>
-            </form>
-            {allowancePreview && (
-              <div className="alert-ok mt-2">
-                Temporary allowance ={" "}
-                <strong>{allowancePreview.allowance}</strong>:{" "}
-                <strong>{allowancePreview.verdict}</strong> (
-                {allowancePreview.total} physical, {allowancePreview.negative}{" "}
-                denials, {allowancePreview.positive} affirmations — official
-                folio unchanged).
-              </div>
-            )}
-          </div>
+                <button type="submit" className="btn-ghost">
+                  Run Counterfactual
+                </button>
+              </form>
+              {allowancePreview && (
+                <div className="notice-ok mt-3">
+                  Allowance <strong>{allowancePreview.allowance}</strong>:{" "}
+                  <strong>{allowancePreview.verdict}</strong> —{" "}
+                  {allowancePreview.total} physical ({allowancePreview.negative}{" "}
+                  denials, {allowancePreview.positive} affirmations).
+                </div>
+              )}
+            </div>
+          )}
         </section>
 
-        <aside className="col-xl-5 col-lg-5">
-          <h2>Fragment Tray &amp; Evidence</h2>
-          <p className="text-muted-custom">
-            Select any physical strip or word in a witness to inspect its edge
-            marks, permitted columns, instrument readings, and constraints.
-          </p>
+        <aside className="col-lg-4">
+          <div className="section-bar">
+            <h2 className="section-title">Fragment Tray</h2>
+            <span className="micro-pill">{c.fragments.length} strips</span>
+          </div>
 
-          {inspectedObj && (
+          {inspectedObj ? (
             <div
-              className="paper inspector-card"
+              className="sheet-card inspector-focus"
               aria-label="Fragment inspector"
             >
-              <div className="d-flex justify-content-between align-items-center">
-                <h3 className="m-0">
-                  Strip {inspectedObj.id}: “{inspectedObj.words}”
-                </h3>
+              <div className="sheet-head mb-2">
+                <div>
+                  <span className="eyebrow">Selected Fragment</span>
+                  <h3 className="card-heading">
+                    {inspectedObj.id} · “{inspectedObj.words}”
+                  </h3>
+                </div>
                 <button
                   type="button"
-                  className="btn-sm-custom btn-secondary-custom"
+                  className="btn-xs"
                   onClick={() =>
                     dispatch(selectionSlice.actions.inspectFragment(null))
                   }
                 >
-                  Close
+                  Clear
                 </button>
               </div>
-              <div className="inspector-grid mt-2">
+              <div className="spec-grid">
                 <div>
-                  <small>Edge Marks</small>
+                  <span className="kpi-label">Edges</span>
                   <code>{inspectedObj.marks}</code>
                 </div>
                 <div>
-                  <small>Reversible</small>
-                  <span>{inspectedObj.turn ? "Yes (↻)" : "No"}</span>
+                  <span className="kpi-label">Turnable</span>
+                  <span>{inspectedObj.turn ? "Yes (↻)" : "Fixed"}</span>
                 </div>
                 <div>
-                  <small>Permitted Cols</small>
-                  <span>{inspectedObj.slots.join(", ")}</span>
+                  <span className="kpi-label">Slots</span>
+                  <span>Col {inspectedObj.slots.join(", ")}</span>
                 </div>
                 <div>
-                  <small>Ink / Fibres / Level</small>
+                  <span className="kpi-label">Ink / Fib / Lvl</span>
                   <span>
                     {inspectedObj.ink} / {inspectedObj.fibres} /{" "}
                     {inspectedObj.level}
                   </span>
                 </div>
               </div>
-              <p className="mt-2 mb-1">
-                <strong>Legacy Cards:</strong>{" "}
-                {constrainingCards.length
-                  ? constrainingCards
-                      .map(
-                        (r) =>
-                          `[${r.box}] ${fact(r)} (${r.yes ? "yes" : "no"})`,
-                      )
-                      .join("; ")
-                  : "None"}
-              </p>
-              <p className="mb-0">
-                <strong>Modern Inspections:</strong>{" "}
-                {constrainingTests.length
-                  ? constrainingTests
-                      .map((t) => `${t.id}: ${fact(t)}`)
-                      .join("; ")
-                  : "None"}
-              </p>
+              <div className="mt-3 muted-note">
+                <div>
+                  <strong>Legacy Cards:</strong>{" "}
+                  {constrainingCards.length
+                    ? constrainingCards
+                        .map(
+                          (r) =>
+                            `[${r.box}] ${fact(r)} (${r.yes ? "yes" : "no"})`,
+                        )
+                        .join("; ")
+                    : "None"}
+                </div>
+                <div className="mt-1">
+                  <strong>Inspections:</strong>{" "}
+                  {constrainingTests.length
+                    ? constrainingTests
+                        .map((t) => `${t.id}: ${fact(t)}`)
+                        .join("; ")
+                    : "None"}
+                </div>
+              </div>
             </div>
+          ) : (
+            <p className="muted-note mb-2">
+              Click any word in a witness or strip below to inspect its marks,
+              permitted columns, and constraining evidence.
+            </p>
           )}
 
-          <div className="tray">
+          <div className="tray-grid">
             {c.fragments.map((t) => (
               <button
                 type="button"
                 key={t.id}
                 className={
-                  "tray-item" +
-                  (inspectedFragment === t.id ? " tray-active" : "")
+                  "tray-cell" + (inspectedFragment === t.id ? " is-active" : "")
                 }
                 onClick={() =>
                   dispatch(selectionSlice.actions.inspectFragment(t.id))
                 }
               >
-                <div className="d-flex justify-content-between">
-                  <small>
+                <div className="tray-cell-top">
+                  <span className="strip-id">
                     {t.id} · c{t.slots.join(",")}
-                  </small>
-                  <code>
-                    {t.marks} {t.turn ? "↻" : ""}
-                  </code>
+                  </span>
+                  <span className="edge-tag">
+                    {t.marks}
+                    {t.turn ? " ↻" : ""}
+                  </span>
                 </div>
-                <span>{t.words}</span>
+                <span className="tray-word">{t.words}</span>
               </button>
             ))}
           </div>
 
-          <div className="paper">
-            <h3 className="mt-0">
-              Legacy Catalogue Cards (Allowance: {c.allowance} box
-              {c.allowance === 1 ? "" : "es"})
-            </h3>
+          <div className="sheet-card mt-3">
+            <div className="sheet-head mb-2">
+              <h3 className="card-heading">Legacy Catalogue Cards</h3>
+              <span className="micro-pill">Allowance ≤ {c.allowance}</span>
+            </div>
             {c.cards.map((r, i) => (
-              <div key={i} className="card-row">
-                <span className="badge-tag">{r.box}</span>{" "}
-                <span>{fact(r)}</span> → <strong>{r.yes ? "yes" : "no"}</strong>
+              <div key={i} className="catalogue-line">
+                <span className="micro-pill">{r.box}</span>
+                <span>{fact(r)}</span>
+                <strong className="ms-auto">{r.yes ? "yes" : "no"}</strong>
               </div>
             ))}
           </div>
@@ -1019,39 +1212,41 @@ function Table() {
 
 function BranchTree({ branches, depth = 1 }) {
   return (
-    <div className="branch-list">
+    <div className="branch-stack">
       {branches.map((b) => (
-        <div key={b.answer} className="branch-node">
+        <div key={b.answer} className="branch-item">
           <div className="d-flex justify-content-between flex-wrap gap-1">
             <span>
-              <span className="badge-tag">{b.answer.toUpperCase()}</span>{" "}
-              <small>
+              <span className="micro-pill">{b.answer.toUpperCase()}</span>{" "}
+              <span className="muted-note">
                 p={pct(b.prob)} · {b.size} worlds · budget→{b.budgetAfter} ·
                 blank→{b.blankAfter ? "avail" : "used"}
-              </small>
+              </span>
             </span>
-            <span>
-              worst <strong>{b.worst}</strong> · exp{" "}
-              <strong>{b.expected.toFixed(3)}</strong> · next{" "}
-              <code>{b.nextDecision}</code>
+            <span className="mono-muted">
+              w:{b.worst} · e:{b.expected.toFixed(3)} · next:{" "}
+              <strong>{b.nextDecision}</strong>
             </span>
           </div>
           {depth < 2 && b.nextChoices && b.nextChoices.length > 0 && (
-            <details className="mt-1 mb-0">
+            <details className="clean-details mt-2 mb-0">
               <summary>
-                Expand Level {depth + 1} Policy ({b.nextChoices.length} options)
+                Level {depth + 1} policy ({b.nextChoices.length} choices)
               </summary>
-              {b.nextChoices.slice(0, 4).map((nc) => (
-                <div key={nc.id} className="ms-2 mt-1">
-                  <small>
-                    {nc.id}: worst={nc.worst}, exp={nc.expected.toFixed(3)},
-                    expCost={nc.expectedCost.toFixed(2)}
-                  </small>
-                  {nc.branches.length > 0 && (
-                    <BranchTree branches={nc.branches} depth={depth + 1} />
-                  )}
-                </div>
-              ))}
+              <div className="details-body">
+                {b.nextChoices.slice(0, 4).map((nc) => (
+                  <div key={nc.id} className="mb-2">
+                    <div className="mono-muted">
+                      <strong>{nc.id}</strong> — worst {nc.worst}, exp{" "}
+                      {nc.expected.toFixed(3)}, cost{" "}
+                      {nc.expectedCost.toFixed(2)}
+                    </div>
+                    {nc.branches.length > 0 && (
+                      <BranchTree branches={nc.branches} depth={depth + 1} />
+                    )}
+                  </div>
+                ))}
+              </div>
             </details>
           )}
         </div>
@@ -1088,42 +1283,48 @@ function Lab() {
   return (
     <>
       <Finding f={s.finding} />
-      <div className="row g-4">
+      <div className="row g-4 align-items-start">
         <section className="col-lg-7">
-          <h2>Conservation &amp; Transcription Desk</h2>
+          <div className="section-bar">
+            <h2 className="section-title">Conservation &amp; Transcription</h2>
+            <span className="micro-pill">Desk: {role}</span>
+          </div>
 
-          <div className="paper">
-            <div className="d-flex flex-wrap gap-2 align-items-center justify-content-between">
+          <div className="sheet-card">
+            <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
               <div>
-                <small>WORKFLOW ACTION ({role.toUpperCase()})</small>
-                <p className="mb-0">
-                  Phase: <strong>{s.phase}</strong> · Version{" "}
-                  <strong>v{s.version}</strong>
-                </p>
+                <span className="eyebrow">Folio Lifecycle</span>
+                <div className="mt-1">
+                  Currently <strong>{s.phase}</strong> at version{" "}
+                  <code>v{s.version}</code>
+                </div>
               </div>
               <div className="d-flex flex-wrap gap-2">
                 {role === "curator" && s.phase === "Sealed" && (
                   <button
                     type="button"
+                    className="btn-ink"
                     onClick={() => send({ action: "open" })}
                   >
-                    Open Folio for Study
+                    Open for Study
                   </button>
                 )}
                 {role === "curator" && s.phase === "Study" && (
                   <button
                     type="button"
+                    className="btn-ink"
                     onClick={() => send({ action: "submit" })}
                   >
-                    Submit for Historian Review
+                    Submit for Review
                   </button>
                 )}
                 {role === "historian" && s.phase === "Review" && (
                   <button
                     type="button"
+                    className="btn-ink"
                     onClick={() => send({ action: "publish" })}
                   >
-                    Publish Immutable Finding
+                    Publish Finding
                   </button>
                 )}
               </div>
@@ -1131,15 +1332,18 @@ function Lab() {
           </div>
 
           {s.pending && (
-            <div className="paper pending-card">
-              <small>PENDING INSPECTION AUTHORISATION</small>
-              <h3 className="mt-1">Awaiting Reading for {s.pending}</h3>
+            <div className="sheet-card pending-highlight">
+              <span className="eyebrow">Pending Examination</span>
+              <h3 className="card-heading mt-1">
+                Inspection <code>{s.pending}</code> awaiting transcript
+              </h3>
               {role === "examiner" ? (
-                <div className="d-flex flex-wrap gap-2 mt-2">
+                <div className="d-flex flex-wrap gap-2 mt-3">
                   {["yes", "no", "blank"].map((answer) => (
                     <button
                       type="button"
                       key={answer}
+                      className={answer === "blank" ? "btn-ghost" : "btn-ink"}
                       disabled={answer === "blank" && !s.blankRemaining}
                       onClick={() =>
                         send({ action: "record", test: s.pending, answer })
@@ -1150,45 +1354,45 @@ function Lab() {
                   ))}
                 </div>
               ) : (
-                <p className="mb-0">
-                  Sign in as <strong>examiner</strong> to record the observation
-                  for <code>{s.pending}</code>.
+                <p className="muted-note mb-0 mt-1">
+                  Switch to the <strong>examiner</strong> console to record the
+                  reading for <code>{s.pending}</code>.
                 </p>
               )}
             </div>
           )}
 
-          <div className="paper">
-            <small>PHYSICAL BACKING PATCH INVENTORY</small>
-            <div className="patch-grid mt-2">
+          <div className="sheet-card">
+            <span className="eyebrow">Backing Patch Inventory</span>
+            <div className="patch-wrap mt-2">
               {allPatches.map((p) => {
                 const used = (s.consumedPatches || []).includes(p);
                 return (
                   <span
                     key={p}
                     className={
-                      used ? "patch-chip patch-used" : "patch-chip patch-free"
+                      used ? "patch-pill is-used" : "patch-pill is-free"
                     }
                   >
                     {used ? "✕ " : "● "}
-                    {p} {used ? "(used)" : ""}
+                    {p}
                   </span>
                 );
               })}
             </div>
           </div>
 
-          <div className="paper">
-            <h3 className="mt-0">Inspection Catalogue</h3>
+          <div className="sheet-card">
+            <h3 className="card-heading mb-2">Available Inspections</h3>
             <div className="table-responsive">
-              <table>
+              <table className="clean-table">
                 <thead>
                   <tr>
                     <th>ID</th>
-                    <th>Question</th>
+                    <th>Claim</th>
                     <th>Patches</th>
                     <th>Cost</th>
-                    <th>Status / Action</th>
+                    <th className="text-end">Status</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1208,27 +1412,25 @@ function Lab() {
                           <code>{t.patches.join(", ")}</code>
                         </td>
                         <td>{t.cost}</td>
-                        <td>
+                        <td className="text-end">
                           {rd ? (
-                            <span className="badge-tag">
-                              {rd.answer.toUpperCase()} (rev {rd.revision})
+                            <span className="micro-pill">
+                              {rd.answer.toUpperCase()} · r{rd.revision}
                             </span>
                           ) : s.pending === t.id ? (
-                            <span className="badge-tag">PENDING</span>
+                            <span className="micro-pill">PENDING</span>
                           ) : isAvail ? (
                             <button
                               type="button"
-                              className="btn-sm-custom"
+                              className="btn-xs btn-ink"
                               onClick={() =>
                                 send({ action: "authorise", test: t.id })
                               }
                             >
-                              Authorise {t.id}
+                              Authorise
                             </button>
                           ) : (
-                            <span className="text-muted-custom">
-                              Unavailable
-                            </span>
+                            <span className="muted-note">—</span>
                           )}
                         </td>
                       </tr>
@@ -1242,8 +1444,10 @@ function Lab() {
           {role === "examiner" &&
             s.phase === "Study" &&
             revisableReadings.length > 0 && (
-              <div className="paper">
-                <h3 className="mt-0">Transcript Correction (Appeal)</h3>
+              <div className="sheet-card">
+                <h3 className="card-heading mb-2">
+                  Transcript Revision (Appeal)
+                </h3>
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -1256,10 +1460,10 @@ function Lab() {
                     setRevReason("");
                   }}
                 >
-                  <div className="row g-2">
+                  <div className="row g-2 mb-2">
                     <div className="col-sm-6">
-                      <label>
-                        Reading to Revise
+                      <label className="field-block">
+                        <span className="field-label">Reading</span>
                         <select
                           aria-label="Reading"
                           value={revTest}
@@ -1282,8 +1486,8 @@ function Lab() {
                       </label>
                     </div>
                     <div className="col-sm-6">
-                      <label>
-                        Corrected Opposite Answer
+                      <label className="field-block">
+                        <span className="field-label">Opposite Answer</span>
                         <select
                           aria-label="Answer"
                           value={revAnswer}
@@ -1295,55 +1499,66 @@ function Lab() {
                       </label>
                     </div>
                   </div>
-                  <label>
-                    Archival Reason (Required)
+                  <label className="field-block mb-3">
+                    <span className="field-label">Reason</span>
                     <input
                       aria-label="Reason"
                       value={revReason}
                       onChange={(e) => setRevReason(e.target.value)}
                       required
-                      placeholder="e.g. Second reading of the archived image."
+                      placeholder="Second reading of the archived image."
                     />
                   </label>
-                  <button type="submit">Commit Revision (0 credits)</button>
+                  <button type="submit" className="btn-ink">
+                    Record Revision (0 credits)
+                  </button>
                 </form>
               </div>
             )}
         </section>
 
         <aside className="col-lg-5">
-          <h2>Exact Inspection Policy</h2>
-          {guide?.suspended && <p role="alert">{guide.reason}</p>}
+          <div className="section-bar">
+            <h2 className="section-title">Exact Policy</h2>
+            {guide && !guide.suspended && (
+              <span className="micro-pill">{guide.states} states</span>
+            )}
+          </div>
+
+          {guide?.suspended && (
+            <div role="alert" className="notice-error">
+              {guide.reason}
+            </div>
+          )}
+
           {!guide && s.phase !== "Study" && (
-            <div className="paper">
-              <p className="mb-0">
+            <div className="sheet-card">
+              <p className="muted-note mb-0">
                 Open the folio into <strong>Study</strong> phase to compute the
-                exact minimax/expected decision tree.
+                exact inspection decision tree.
               </p>
             </div>
           )}
+
           {guide && !guide.suspended && (
             <>
-              <div className="paper policy-hero">
-                <small>OPTIMAL NEXT DECISION</small>
-                <div className="d-flex justify-content-between align-items-baseline mt-1">
-                  <strong className="policy-pick">
-                    ★ {guide.preferred?.id || "STOP"}
-                  </strong>
-                  <span>{guide.states} distinct states examined</span>
+              <div className="sheet-card policy-spotlight">
+                <span className="eyebrow">Recommended Next Action</span>
+                <div className="policy-headline">
+                  {guide.preferred?.id || "STOP"}
                 </div>
                 {guide.preferred && (
-                  <div className="policy-kpis mt-2">
+                  <div className="policy-metrics">
                     <div>
-                      <small>Worst Pairs</small>
+                      <span className="kpi-label">Worst Pairs</span>
                       <strong>{guide.preferred.worst}</strong>
                     </div>
                     <div>
-                      <small>Expected Pairs</small>
+                      <span className="kpi-label">Expected Pairs</span>
                       <strong>{guide.preferred.expected.toFixed(3)}</strong>
                     </div>
                     <div>
-                      <small>Expected Cost</small>
+                      <span className="kpi-label">Expected Cost</span>
                       <strong>{guide.preferred.expectedCost.toFixed(2)}</strong>
                     </div>
                   </div>
@@ -1351,19 +1566,21 @@ function Lab() {
               </div>
 
               {guide.choices.map((t, idx) => (
-                <details key={t.id} open={idx === 0}>
+                <details key={t.id} className="clean-details" open={idx === 0}>
                   <summary>
                     {idx === 0 ? "★ " : ""}
                     {t.id} · worst {t.worst} · exp {t.expected.toFixed(3)} ·
                     cost {t.expectedCost.toFixed(2)}
                   </summary>
-                  {t.branches.length > 0 ? (
-                    <BranchTree branches={t.branches} depth={1} />
-                  ) : (
-                    <p className="ms-2 mt-2 mb-0">
-                      Stop immediately (0 additional credits spent).
-                    </p>
-                  )}
+                  <div className="details-body">
+                    {t.branches.length > 0 ? (
+                      <BranchTree branches={t.branches} depth={1} />
+                    ) : (
+                      <p className="muted-note mb-0">
+                        Stop immediately (0 additional credits).
+                      </p>
+                    )}
+                  </div>
                 </details>
               ))}
             </>
@@ -1409,14 +1626,15 @@ function Archive({ initialVersion }) {
 
   return (
     <>
-      <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-        <h2 className="m-0 border-0 p-0">
-          Archive Ledger · Version v{v.version}
+      <div className="section-bar">
+        <h2 className="section-title">
+          Ledger &amp; Proofs · <code>v{v.version}</code>
         </h2>
         <div className="d-flex flex-wrap gap-2">
           {past && (
             <button
               type="button"
+              className="btn-ink"
               onClick={() => {
                 set(null);
                 show(null);
@@ -1426,30 +1644,29 @@ function Archive({ initialVersion }) {
             </button>
           )}
           <a
-            className="btn-link-style"
+            className="btn-ghost text-decoration-none"
             download={`${id}-v${v.version}-evidence.json`}
             href={
               "data:application/json;charset=utf-8," +
               encodeURIComponent(JSON.stringify(evidencePackage, null, 2))
             }
           >
-            Export Evidence Package
+            Export Evidence JSON
           </a>
           <button
             type="button"
-            className="btn-secondary-custom"
+            className="btn-ghost"
             onClick={() => window.print()}
           >
-            Print Official Finding
+            Print Finding
           </button>
         </div>
       </div>
 
       {past && (
-        <div className="alert-warn mb-3">
-          <strong>Historical View Frozen at v{v.version}:</strong> Live updates
-          will not overwrite this historical snapshot until you click Return to
-          Live.
+        <div className="notice-warn mb-3">
+          <strong>Historical View Frozen at v{v.version}:</strong> Live polling
+          will not disturb this snapshot until you return to live.
         </div>
       )}
 
@@ -1457,26 +1674,26 @@ function Archive({ initialVersion }) {
       <MuseumPlaque label={v.finding.museumLabel} />
 
       {exp && (
-        <div className="paper">
-          <h3 className="mt-0">Smallest Defensible Explanation &amp; Proof</h3>
+        <div className="sheet-card">
+          <span className="eyebrow">Minimum Defensible Explanation</span>
           {exp.kind === "decisive" && (
             <>
-              <p>
-                Smallest decisive reading subset:{" "}
+              <p className="mt-2 mb-1">
+                Smallest decisive subset:{" "}
                 <strong>
                   {exp.minimalSubset.length
                     ? exp.minimalSubset.join(", ")
-                    : "∅ (forced by physical rules & legacy cards alone)"}
+                    : "∅ (forced by physical rules & legacy cards)"}
                 </strong>{" "}
-                — exhaustively verified against{" "}
-                <strong>{exp.smallerSubsetsTested}</strong> smaller subset(s).
+                <span className="muted-note">
+                  (verified against {exp.smallerSubsetsTested} smaller subsets)
+                </span>
               </p>
               {v.finding.proof && (
-                <p className="mb-0 text-muted-custom">
-                  Reproducible proof: checked{" "}
-                  {v.finding.proof.totalPhysicalChecked} admissible opening
+                <p className="muted-note mb-0">
+                  Proof: checked {v.finding.proof.totalPhysicalChecked} opening
                   arrangements; opposite claim ({v.finding.proof.oppositeClaim})
-                  has <strong>0 survivors</strong>; supporting witness:{" "}
+                  has <strong>0 survivors</strong>; witness:{" "}
                   <code>{v.finding.proof.supportingKey}</code>.
                 </p>
               )}
@@ -1484,130 +1701,134 @@ function Archive({ initialVersion }) {
           )}
           {exp.kind === "conflict" && (
             <>
-              <p>
-                <strong>Smallest Inconsistent Subset (MUS):</strong>{" "}
-                <code>{exp.minimalConflict.join(", ") || "∅"}</code> (
-                {exp.conflictSmallerSubsetsTested} smaller subsets tested).
+              <p className="mt-2 mb-1">
+                <strong>Minimal Inconsistent Subset (MUS):</strong>{" "}
+                <code>{exp.minimalConflict.join(", ") || "∅"}</code>{" "}
+                <span className="muted-note">
+                  ({exp.conflictSmallerSubsetsTested} smaller subsets checked)
+                </span>
               </p>
-              <p>
-                <strong>Smallest Restoring Withdrawal (MCS):</strong>{" "}
+              <p className="mb-1">
+                <strong>Minimal Restoring Withdrawal (MCS):</strong>{" "}
                 <code>
                   {exp.repairable
                     ? exp.minimalWithdrawal.join(", ")
-                    : "Unrepairable (opening evidence alone is inconsistent)"}
+                    : "None (opening evidence alone is inconsistent)"}
                 </code>
               </p>
-              <p className="mb-0 text-muted-custom">{exp.reason}</p>
+              <p className="muted-note mb-0">{exp.reason}</p>
             </>
           )}
           {exp.kind === "disputed" && (
-            <p className="mb-0">
-              Disputed: both denial and affirmation witnesses survive under the
-              current evidence.
+            <p className="muted-note mt-2 mb-0">
+              Disputed: opposing denial and affirmation witnesses both survive.
             </p>
           )}
         </div>
       )}
 
-      <div className="row g-4">
+      <div className="row g-4 align-items-start">
         <section className="col-md-6">
-          <div className="paper">
-            <h3 className="mt-0">Decision Journal Timeline</h3>
-            <div className="timeline-item">
-              <button
-                type="button"
-                className={
-                  "btn-sm-custom" +
-                  (v.version === 0
-                    ? " btn-active-ver"
-                    : " btn-secondary-custom")
-                }
-                onClick={() =>
-                  run(async () => {
-                    set(await api(path + "?at=0"));
-                    show(null);
-                  })
-                }
-              >
-                v0
-              </button>
-              <div>
-                <strong>Opening Archive</strong> · Sealed state
-              </div>
-            </div>
-            {events.map((e) => {
-              const isRevision = e.command.action === "revise";
-              return (
-                <div
-                  key={e.seq}
+          <div className="sheet-card">
+            <h3 className="card-heading mb-3">Decision Timeline</h3>
+            <div className="rail-timeline">
+              <div className="rail-entry">
+                <button
+                  type="button"
                   className={
-                    "timeline-item" + (isRevision ? " timeline-revision" : "")
+                    "ver-btn" + (v.version === 0 ? " is-selected" : "")
+                  }
+                  onClick={() =>
+                    run(async () => {
+                      set(await api(path + "?at=0"));
+                      show(null);
+                    })
                   }
                 >
-                  <button
-                    type="button"
+                  v0
+                </button>
+                <div>
+                  <strong>Opening Collection</strong>
+                  <div className="muted-note">Sealed baseline</div>
+                </div>
+              </div>
+
+              {events.map((e) => {
+                const isRevision = e.command.action === "revise";
+                return (
+                  <div
+                    key={e.seq}
                     className={
-                      "btn-sm-custom" +
-                      (v.version === e.version
-                        ? " btn-active-ver"
-                        : " btn-secondary-custom")
-                    }
-                    onClick={() =>
-                      run(async () => {
-                        set(await api(path + "?at=" + e.version));
-                        show(null);
-                      })
+                      "rail-entry" + (isRevision ? " is-revision" : "")
                     }
                   >
-                    v{e.version}
-                  </button>
-                  <div>
-                    <strong>{e.actor}</strong> ·{" "}
-                    <span className="badge-tag">
-                      {e.command.action.toUpperCase()}
-                    </span>{" "}
-                    {e.command.test || ""} {e.command.answer || ""}
-                    {isRevision && (
-                      <div className="mt-1">
-                        <span className="badge-tag tag-denial">
-                          SUPERSEDING REVISION
+                    <button
+                      type="button"
+                      className={
+                        "ver-btn" +
+                        (v.version === e.version ? " is-selected" : "")
+                      }
+                      onClick={() =>
+                        run(async () => {
+                          set(await api(path + "?at=" + e.version));
+                          show(null);
+                        })
+                      }
+                    >
+                      v{e.version}
+                    </button>
+                    <div>
+                      <div>
+                        <strong>{e.actor}</strong> ·{" "}
+                        <span className="micro-pill">
+                          {e.command.action.toUpperCase()}
                         </span>{" "}
-                        <em>“{e.command.reason}”</em>
+                        {e.command.test || ""} {e.command.answer || ""}
                       </div>
-                    )}
-                    <div className="text-muted-custom">
-                      <small>{new Date(e.at).toLocaleString()}</small>
+                      {isRevision && (
+                        <div className="mt-1">
+                          <span className="verdict-tag tag-denial">
+                            SUPERSEDED TRANSCRIPT
+                          </span>{" "}
+                          <em>“{e.command.reason}”</em>
+                        </div>
+                      )}
+                      <div className="mono-muted">
+                        {new Date(e.at).toLocaleString()}
+                      </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         </section>
 
         <section className="col-md-6">
-          <div className="paper">
-            <h3 className="mt-0">Active Readings at v{v.version}</h3>
+          <div className="sheet-card">
+            <h3 className="card-heading mb-2">
+              Active Readings at <code>v{v.version}</code>
+            </h3>
             {v.readings.length === 0 ? (
-              <p className="text-muted-custom mb-0">
+              <p className="muted-note mb-0">
                 No modern inspections recorded at this version.
               </p>
             ) : (
               v.readings.map((r) => (
-                <div key={r.test} className="reading-row">
+                <div key={r.test} className="reading-line">
                   <div>
                     <strong>{r.test}</strong> ·{" "}
-                    <span className="badge-tag">{r.answer.toUpperCase()}</span>{" "}
-                    <small>rev {r.revision}</small>
+                    <span className="micro-pill">{r.answer.toUpperCase()}</span>{" "}
+                    <span className="muted-note">rev {r.revision}</span>
                     {r.reason && (
-                      <div className="text-muted-custom">
+                      <div className="muted-note mt-1">
                         Reason: <em>{r.reason}</em>
                       </div>
                     )}
                   </div>
                   <button
                     type="button"
-                    className="btn-sm-custom btn-secondary-custom"
+                    className="btn-xs"
                     onClick={() =>
                       run(async () => {
                         setPreviewOmit(r.test);
@@ -1619,7 +1840,7 @@ function Archive({ initialVersion }) {
                       })
                     }
                   >
-                    Preview without {r.test}
+                    Omit {r.test}
                   </button>
                 </div>
               ))
@@ -1627,13 +1848,13 @@ function Archive({ initialVersion }) {
           </div>
 
           {preview && (
-            <div className="paper">
-              <h3 className="mt-0">
-                Read-Only Counterfactual (Without {previewOmit})
-              </h3>
-              <p className="text-muted-custom">
-                Does not restore patches, refund credits, or modify the official
-                finding.
+            <div className="sheet-card mt-3">
+              <span className="eyebrow">
+                Read-Only Counterfactual · Without {previewOmit}
+              </span>
+              <p className="muted-note mt-1 mb-2">
+                Comparison only — official journal, credits, and patches remain
+                unchanged.
               </p>
               <Finding f={preview} />
             </div>
@@ -1707,94 +1928,91 @@ function Desk({ role, logout }) {
     });
 
   return (
-    <main className="container-xl py-3">
-      <header>
-        <div className="brand-group">
-          <b>PALIMPSEST</b>
-          <span className="role-chip">{role.toUpperCase()}</span>
-          <span className="status-pill" data-state={connState}>
-            {connState}
-          </span>
-        </div>
-        <div className="header-controls">
-          <form
-            className="folio-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const nextId = e.target.folio.value.trim();
-              localStorage.folio = nextId;
-              open(nextId);
-              store.dispatch(selectionSlice.actions.reset());
-            }}
-          >
-            <input
-              name="folio"
-              aria-label="Folio identifier"
-              defaultValue={id}
-              pattern="[a-z0-9\-]{1,40}"
-              required
-            />
-            <button type="submit">Load Folio</button>
-          </form>
-          <button
-            type="button"
-            className="btn-secondary-custom"
-            onClick={logout}
-          >
-            Sign Out
-          </button>
+    <div className="app-shell">
+      <header className="top-bar">
+        <div className="top-bar-inner container-xl">
+          <div className="brand-lockup">
+            <BrandMark />
+            <span className="brand-word">Palimpsest</span>
+            <span className="role-badge">{role}</span>
+            <span className="conn-pill" data-state={connState}>
+              <span className="conn-dot" aria-hidden="true" />
+              {connState}
+            </span>
+          </div>
+
+          <nav className="top-nav" aria-label="Console navigation">
+            <NavLink to="/" end>
+              Reconstructions
+            </NavLink>
+            <NavLink to="/lab">Inspections</NavLink>
+            <NavLink to="/ledger">Ledger</NavLink>
+          </nav>
+
+          <div className="top-actions">
+            <form
+              className="folio-switcher"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const nextId = e.target.folio.value.trim();
+                localStorage.folio = nextId;
+                open(nextId);
+                store.dispatch(selectionSlice.actions.reset());
+              }}
+            >
+              <input
+                name="folio"
+                aria-label="Folio identifier"
+                defaultValue={id}
+                pattern="[a-z0-9\-]{1,40}"
+                required
+              />
+              <button type="submit" className="btn-xs">
+                Load
+              </button>
+            </form>
+            <button type="button" className="btn-ghost btn-xs" onClick={logout}>
+              Sign out
+            </button>
+          </div>
         </div>
       </header>
 
-      <nav aria-label="Console navigation">
-        <NavLink to="/">Reconstructions</NavLink>
-        <NavLink to="/lab">Inspections</NavLink>
-        <NavLink to="/ledger">Ledger &amp; Proofs</NavLink>
-      </nav>
-
-      {(msg || error) && (
-        <div
-          role="alert"
-          className="d-flex justify-content-between align-items-center mb-3"
-        >
-          <span>{msg || error}</span>
-          <button type="button" className="btn-sm-custom" onClick={refresh}>
-            Retry
-          </button>
-        </div>
-      )}
-
-      {s && c ? (
-        <Folio.Provider value={{ s, c, path, id, run, send, role }}>
-          <div className="folio-banner">
-            <div>
-              <strong>{c.name}</strong> · Folio <code>{id}</code>
-            </div>
-            <PhaseStepper
-              phase={s.phase}
-              budget={s.budget}
-              maxBudget={c.budget}
-              blankRemaining={s.blankRemaining}
-            />
+      <main className="container-xl py-4">
+        {(msg || error) && (
+          <div
+            role="alert"
+            className="notice-error d-flex justify-content-between align-items-center mb-3"
+          >
+            <span>{msg || error}</span>
+            <button type="button" className="btn-xs" onClick={refresh}>
+              Retry
+            </button>
           </div>
-          <Routes key={id}>
-            <Route path="/" element={<Table />} />
-            <Route path="/lab" element={<Lab />} />
-            <Route path="/ledger" element={<Archive />} />
-            <Route
-              path="/folio/:folioId"
-              element={<DirectFolioRoute setFolioId={open} />}
-            />
-            <Route
-              path="/folio/:folioId/v/:version"
-              element={<DirectFolioRoute setFolioId={open} />}
-            />
-          </Routes>
-        </Folio.Provider>
-      ) : (
-        <p>Reading the Royal Archive…</p>
-      )}
-    </main>
+        )}
+
+        {s && c ? (
+          <Folio.Provider value={{ s, c, path, id, run, send, role }}>
+            <PhaseBar c={c} id={id} s={s} />
+            <Routes key={id}>
+              <Route path="/" element={<Table />} />
+              <Route path="/lab" element={<Lab />} />
+              <Route path="/ledger" element={<Archive />} />
+              <Route
+                path="/folio/:folioId"
+                element={<DirectFolioRoute setFolioId={open} />}
+              />
+              <Route
+                path="/folio/:folioId/v/:version"
+                element={<DirectFolioRoute setFolioId={open} />}
+              />
+            </Routes>
+          </Folio.Provider>
+        ) : (
+          <p className="muted-note">Opening the Royal Archive…</p>
+        )}
+      </main>
+    </div>
   );
 }
 
