@@ -6,7 +6,7 @@
   <style>
     @page {
       size: A4;
-      margin: 18mm 16mm 18mm 16mm;
+      margin: 16mm 15mm 16mm 15mm;
       @top-left {
         content: "Palimpsest · Final Examination Report · CS-301L Fall 2026";
         font-family: "Times New Roman", Georgia, serif;
@@ -43,30 +43,23 @@
     * { box-sizing: border-box; }
     body {
       font-family: "Times New Roman", Georgia, serif;
-      font-size: 11pt;
-      line-height: 1.55;
+      font-size: 10.6pt;
+      line-height: 1.5;
       color: #1e293b;
       margin: 0;
     }
 
-    /* Fixed page border frame on every printed page */
-    .page-frame {
-      position: fixed;
-      inset: -8mm;
-      border: 1.4pt solid #1e3a5f;
-      pointer-events: none;
-      z-index: 999;
-    }
-
+    .page-frame { display: none; }
     .cover {
-      min-height: 252mm;
+      border: 1.6pt solid #1e3a5f;
+      min-height: 258mm;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
       page-break-after: always;
-      padding: 10mm 8mm;
+      padding: 12mm 10mm;
     }
     .cover-uni {
       font-size: 14pt;
@@ -209,14 +202,15 @@
       display: flex;
       justify-content: space-between;
       border-bottom: 0.5pt dotted #94a3b8;
-      padding: 2.5pt 0;
-      font-size: 10.5pt;
+      padding: 1.5pt 0;
+      font-size: 9.8pt;
     }
     .toc-sub {
       padding-left: 16pt;
-      font-size: 9.8pt;
+      font-size: 9.2pt;
       color: #334155;
     }
+    .toc-lists li { font-size: 9.2pt; margin-bottom: 1.5pt; }
     .code-block {
       font-family: Consolas, "Courier New", monospace;
       font-size: 8.5pt;
@@ -303,7 +297,7 @@
   <div class="toc-row"><strong>7. References</strong><span>Sec. 7</span></div>
 
   <h2>Table of Figures</h2>
-  <ul>
+  <ul class="toc-lists">
     <li><strong>Figure 1:</strong> Palimpsest Three-Tier Distributed System Architecture</li>
     <li><strong>Figure 2:</strong> Split-Screen Studio Authentication Console (Dark Mode)</li>
     <li><strong>Figure 3:</strong> Reading Table Console — Witnesses, Strip Vitrine &amp; Seam Weight Chart (Dark Mode)</li>
@@ -316,7 +310,7 @@
   </ul>
 
   <h2>Table of Tables</h2>
-  <ul>
+  <ul class="toc-lists">
     <li><strong>Table 1:</strong> Console Role &amp; Feature Access Matrix (Curator, Examiner, Historian)</li>
     <li><strong>Table 2:</strong> Seam Modelling Evaluation Across Three Candidate Methods (Batches 1–120)</li>
     <li><strong>Table 3:</strong> Five-Band Probability Calibration &amp; Running API Parity Verification</li>
