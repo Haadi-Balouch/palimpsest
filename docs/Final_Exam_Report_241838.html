@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Final Exam Report — Palimpsest (241838)</title>
+  <style>
+    @page { size: A4; margin: 16mm 14mm; }
+    body { font-family: "Segoe UI", Arial, sans-serif; color: #1f2421; font-size: 10.2pt; line-height: 1.45; margin: 0; }
+    h1 { font-family: Georgia, serif; font-size: 20pt; margin: 0 0 4px; color: #1f4942; border-bottom: 2px solid #1f4942; padding-bottom: 6px; }
+    h2 { font-family: Georgia, serif; font-size: 13.5pt; margin: 14px 0 6px; color: #74351c; border-bottom: 1px solid #d4cab4; padding-bottom: 2px; page-break-after: avoid; }
+    h3 { font-size: 10.8pt; margin: 10px 0 4px; color: #1f4942; page-break-after: avoid; }
+    .meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #f5f1e8; border: 1px solid #c8bea9; padding: 8px 10px; margin: 8px 0 12px; font-size: 9.5pt; }
+    table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 9.2pt; page-break-inside: avoid; }
+    th, td { border: 1px solid #c8bea9; padding: 4px 6px; text-align: left; vertical-align: top; }
+    th { background: #ebe1ca; color: #232822; font-weight: 600; }
+    code { font-family: Consolas, monospace; font-size: 8.8pt; background: #f3efe6; padding: 1px 3px; border-radius: 2px; }
+    .box { background: #faf7f0; border-left: 3px solid #98662d; padding: 7px 10px; margin: 6px 0; page-break-inside: avoid; }
+    ul, ol { margin: 4px 0 8px 18px; padding: 0; }
+    li { margin-bottom: 3px; }
+  </style>
+</head>
+<body>
+  <h1>PALIMPSEST: Final Semester Examination Report</h1>
+  <div class="meta">
+    <div><strong>Student Name:</strong> Muhammad Abdul Hadi</div>
+    <div><strong>Student ID:</strong> 241838</div>
+    <div><strong>Class / Section:</strong> BSCS-5C (Group 2)</div>
+    <div><strong>Course:</strong> CS 301 L — FSWD Lab</div>
+    <div><strong>Instructor:</strong> Mr. Obaid Ullah Khan</div>
+    <div><strong>Date:</strong> January 01, 2027</div>
+  </div>
+
+  <h2>1. Executive Summary &amp; Baseline Defects Identified</h2>
+  <p>Starting from the inherited Palimpsest repository (preserved at Git tag <code>starter-baseline</code>, commit <code>923fbab</code>), I audited every layer against the 9-page specification, fixed 15 critical defects across domain reconstruction, seam modelling, inspection planning, state-machine/API integrity, caching, observability, and UI accessibility, and verified the release with 30 automated unit and end-to-end tests, both archival rehearsals, replay verification, and a 1,000-operation measured workload.</p>
+  <table>
+    <thead><tr><th>Area</th><th>Baseline Defect Found</th><th>Implemented Fix &amp; Verification</th></tr></thead>
+    <tbody>
+      <tr><td>Physical Joins (<code>src/evidence.ts</code>)</td><td><code>join()</code> allowed exterior markers <code>^</code> and <code>$</code> at internal seams.</td><td>Explicitly rejected <code>^</code> and <code>$</code> in internal <code>join()</code> and enumeration; verified in Tests 1–4.</td></tr>
+      <tr><td>Legacy Evidence (<code>src/evidence.ts</code>)</td><td><code>holds()</code> for <code>before</code> used flat array index across rows; <code>rejected</code> counted individual cards instead of distinct boxes.</td><td>Enforced same-row check for <code>before</code>; deduplicated disputed box names (<code>disagreedByBox</code>); added read-only <code>?allowance=</code> query (Tests 5, 9, 12).</td></tr>
+      <tr><td>Seam Model Parity (<code>src/evidence.ts</code>)</td><td>API divided <code>gap</code> by <code>20</code> while training divided by <code>25</code>; missing upper clamp <code>1 - 1e-9</code>; used <code>localeCompare</code> instead of ASCII order.</td><td>Aligned scaling to <code>gap / 25</code>, clamped <code>p ∈ [1e-9, 1 - 1e-9]</code>, used exact ASCII tie-breaking. Achieved <code>apiAgreementMaxDiff = 0</code>.</td></tr>
+      <tr><td>Inspection Planner (<code>src/evidence.ts</code>)</td><td>Excluded blank readings from consumed patches; capped depth at 3; omitted <code>STOP</code>, 0.20 blank / 0.80 proportional probabilities, expected cost, and exact state memoization key.</td><td>Implemented exact DP over <code>(worldBitmask, budget, availMask, blankAvail)</code> with <code>STOP</code>, 0.20/0.80 probabilities, <code>expectedCost</code>, <code>1e-9</code> tie tolerance, and 2-level expandable tree; verified against independent brute-force tree (Tests 16–18).</td></tr>
+      <tr><td>Proofs &amp; Explanations (<code>src/evidence.ts</code>)</td><td>Missing distinct transcriptions, smallest decisive subset, conflict MUS/MCS withdrawal, reproducible proof, and ≤90-word museum label.</td><td>Implemented exact subset search in increasing size + lexicographical ID order with <code>smallerSubsetsTested</code> proof, MUS/MCS conflict analysis, and ≤90-word museum labels (Tests 10, 13–14).</td></tr>
+      <tr><td>State Machine &amp; Appeals (<code>src/folio.ts</code>)</td><td>Allowed extra payload fields, second blank reading, revising a blank, revising to same answer, and authorising during Conflict.</td><td>Added strict action-specific payload validation, single-blank limit, opposite-answer non-blank revision rules, and Conflict authorisation suspension (Tests 19–26).</td></tr>
+      <tr><td>Idempotency &amp; Redis Cache (<code>src/store.ts</code>)</td><td>Cache key <code>folio:&lt;id&gt;</code> ignored <code>?at=</code> version; idempotency only checked <code>actor</code>/<code>action</code> and returned current state instead of original snapshot.</td><td>Versioned keys (<code>folio:&lt;id&gt;:live</code>, <code>folio:&lt;id&gt;:v&lt;n&gt;</code>); compared full canonical command and returned <code>view(prev.snapshot)</code> (Tests 27–29).</td></tr>
+      <tr><td>Observability (<code>ops/prometheus.yml</code>, <code>ops/board.json</code>)</td><td>Used invalid <code>folio_name: palimpsest</code> and <code>{folio="palimpsest"}</code> instead of <code>job_name</code> / <code>job</code>; missing alert rules.</td><td>Fixed <code>job_name: palimpsest</code>, updated Grafana panels (traffic by replica, p95, 5xx ratio, cache hit ratio, decisions, health), added <code>ops/alerts.yml</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2. Seam Modelling &amp; Calibration (<code>scripts/train.cjs</code>, <code>scripts/evaluate.cjs</code>)</h2>
+  <p>Training data (2,160 synthetic seams across 120 batches) was split with batches intact: fit on batches 1–75 (1,350 rows), model selection on dev batches 76–90 (270 rows), refit of selected model on batches 1–90 (1,620 rows), and final evaluation on held-out batches 91–120 (540 rows). Unfamiliar valid combinations in <code>ink, fibres ∈ [0,100]</code>, <code>gap ∈ [0,25]</code> are handled smoothly via clamping, min-max normalization, continuous logistic sigmoid, and probability bounding to <code>[10<sup>-9</sup>, 1 - 10<sup>-9</sup>]</code>.</p>
+  <table>
+    <thead><tr><th>Method</th><th>Dev Brier (76–90)</th><th>Final Eval Brier (91–120)</th><th>Selected?</th></tr></thead>
+    <tbody>
+      <tr><td>Constant (fitting-set positive fraction = 0.4352)</td><td>0.2451</td><td>0.2436</td><td>Baseline</td></tr>
+      <tr><td><strong>Logistic Regression</strong> (<code>[1, ink/100, fibres/100, gap/25]</code>)</td><td><strong>0.1846</strong></td><td><strong>0.1595</strong></td><td><strong>Yes (<code>logit-2</code>)</strong></td></tr>
+      <tr><td>Polynomial/Interaction Logistic (L2 = 1e-4)</td><td>0.1854</td><td>0.1600</td><td>No (slight overfit)</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Calibration on Final Eval (540 seams, <code>logit-2</code>, API max diff = <code>0</code>):</strong>
+    <code>[0.0,0.2)</code>: n=148, pred=0.101, obs=0.074 |
+    <code>[0.2,0.4)</code>: n=122, pred=0.296, obs=0.254 |
+    <code>[0.4,0.6)</code>: n=98, pred=0.493, obs=0.500 |
+    <code>[0.6,0.8)</code>: n=91, pred=0.697, obs=0.714 |
+    <code>[0.8,1.0]</code>: n=81, pred=0.889, obs=0.864.
+  </p>
+  <p><strong>Operational vs Constant Ranking Invariance:</strong> Replacing <code>logit-2</code> with the constant model changes relative denial weight from <code>49.83%</code> to <code>50.00%</code> and flattens seam scores, while <em>invariant</em> archival facts remain identical: verdict (<code>Disputed</code>), 32 physical arrangements, 16 denials, 16 affirmations, and 256 opposing pairs. Between strongest denial (<code>A+.Q+.D+.N+.P+.G+/B+.W+.E+.I+.O+.H+</code>) and strongest affirmation (<code>A+.Q+.D+.I+.O+.H+/B+.W+.E+.N+.P+.G+</code>), the largest score difference comes from seam <code>D→N</code> vs <code>D→I</code> (Δlog p = −0.1366), followed by <code>P→G</code> vs <code>O→H</code> (±0.0506). Because adjacent seams share fragment ink/fibre readings, assuming seam independence can overstate confidence in combined weights.</p>
+
+  <h2>3. Inspection Planning &amp; Two Rehearsals</h2>
+  <p>On Flood Depositions (opening budget 4, 32 surviving arrangements, 256 opposing pairs), the exact DP solver examines <strong>339 distinct states in 26.49 ms</strong> and selects <strong><code>T6</code></strong> (worst = 6, expected = 0.384, expectedCost = 3.47). Independent brute-force tree enumeration on a seeded 4-position folio agreed with <code>recommendForCollection()</code> on every first decision within <code>10<sup>-9</sup></code> (Test 17). Test 18 documents a shared-patch case where greedy cheapest-legal picks cost-1 <code>K1</code> on patch <code>P1</code> (locking out <code>K2</code>), whereas exact DP chooses cost-2 <code>K2</code> on <code>P1</code> and immediately settles the dispute.</p>
+  <table>
+    <thead><tr><th>Rehearsal Point</th><th>Verdict</th><th>Physical / Transcriptions</th><th>Denial / Affirm / Pairs</th><th>Budget / Remaining Patches</th><th>Preferred Plan / Explanation</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Flood v0</strong> (Opening)</td><td>Disputed</td><td>32 / 4</td><td>16 / 16 / 256</td><td>4 / 11 patches</td><td>Preferred: <code>T6</code> (worst 6, exp 0.384, cost 3.47)</td></tr>
+      <tr><td><strong>Flood v3</strong> (T4=yes)</td><td>Disputed</td><td>8 / 2</td><td>4 / 4 / 16</td><td>3 / 9 patches (N1,O1 used)</td><td>Preferred: <code>T9</code>; denial weight 45.95%</td></tr>
+      <tr><td><strong>Flood v5</strong> (T5=no)</td><td><strong>Affirmed</strong></td><td>4 / 1</td><td>0 / 4 / 0</td><td>1 / 7 patches (+Q1,O2 used)</td><td>Minimal subset: <code>[T4, T5]</code> (3 smaller tested)</td></tr>
+      <tr><td><strong>Flood Blank Counterfactuals</strong></td><td>Disputed</td><td>32 (if T4 blank) / 8 (if T5 blank)</td><td>256 / 16 pairs</td><td>3 / 1</td><td>If T4 blank: <code>T6</code> (worst 6). If T5 blank: <code>T9</code> (worst 0, still resolvable).</td></tr>
+      <tr><td><strong>Ash v7</strong> (Before L3 rev: L1=y, L2=y, L3=n)</td><td><strong>Conflict</strong></td><td>0 / 0</td><td>0 / 0 / 0</td><td>0 / authorisations suspended</td><td>MUS: <code>[L1, L2, L3]</code> (7 smaller tested); Min withdrawal: <code>[L1]</code></td></tr>
+      <tr><td><strong>Ash v8</strong> (After L3→yes, rev 2)</td><td><strong>Affirmed</strong></td><td>1 / 1</td><td>0 / 1 / 0</td><td>0 (0 credits/patches spent)</td><td>Minimal subset: <code>[L1]</code> (1 smaller tested); Published at v10</td></tr>
+    </tbody>
+  </table>
+  <div class="box">
+    <strong>Published Museum Label (Flood, 44 words ≤ 90):</strong> “Archival Finding (Affirmed): Every admissible reconstruction separates "not" from Queen Saira (supported by T4, T5). The surviving texts record an affirmation of the order. This finding reports only what the reconstructed documents state, not a historical verdict on the queen's actual conduct.”<br/>
+    <strong>Replay Verification:</strong> <code>scripts/replay.cjs</code> reproduced both <code>exports/hearing.json</code> (v7, Affirmed) and <code>exports/appeal.json</code> (v10, Affirmed) with <code>earliestDivergence: null</code>.
+  </div>
+
+  <h2>4. Responsive Console, State Architecture &amp; Accessibility</h2>
+  <ul>
+    <li><strong>React Architecture:</strong> Functional components, Bootstrap 5 + custom CSS, controlled forms, custom hook (<code>useFolio</code> with 5s polling and status states: <code>accepted</code>, <code>pending</code>, <code>rejected</code>, <code>disconnected</code>, <code>expired-session</code>), Context (<code>Folio</code> for server state), and Redux Toolkit (<code>selection</code> slice for pinned comparison &amp; fragment inspection). Direct routes <code>/folio/:folioId</code> and <code>/folio/:folioId/v/:version</code> preserve destination across login and clear private state on sign-out.</li>
+    <li><strong>State Ownership:</strong> Server state (folio phase, version, budget, readings, events) lives in PostgreSQL/SQLite; draft state (interactive reading desk slot swaps, manual key, temporary allowance input) lives in local component state; historical state (<code>?at=version</code>) is derived immutably from the selected version and stays frozen until the user clicks “Return to live”.</li>
+    <li><strong>Accessibility &amp; Interactive Desk:</strong> Users can click any word/fragment to inspect marks, permitted columns, and constraining cards/tests; move/swap/reverse permitted strips with keyboard focus outlines and explicit rejection reasons; differences use <code>[DIFF]</code>, <code>[DENIAL]</code>, and <code>[AFFIRMATION]</code> text badges rather than colour alone. Responsive breakpoints support 390px examiner mobile screens and 1366px reading desks.</li>
+  </ul>
+
+  <h2>5. Distributed Operations, Performance &amp; Testing Evidence</h2>
+  <p><strong>Measured 1,000-Operation Workload (<code>scripts/load.cjs</code>, seed <code>20270101</code>):</strong> Executed on Intel Core i7-10700 (16 logical CPUs, 7.72 GB RAM) after 100 warmup reads using 20 concurrent clients (860 live reads, 120 independent folio open decisions, 20 deliberate version-conflict writes):</p>
+  <table>
+    <thead><tr><th>Metric</th><th>Measured Result</th><th>Target / Status</th></tr></thead>
+    <tbody>
+      <tr><td>Total Operations / Elapsed / Throughput</td><td>1,000 ops / 1.342 s / <strong>745.04 ops/sec</strong></td><td>Passed</td></tr>
+      <tr><td>Live Read Latency (p50 / p95)</td><td>15.22 ms / <strong>26.60 ms</strong></td><td>Target &lt; 500 ms (Passed)</td></tr>
+      <tr><td>Overall Latency (p50 / p95)</td><td>16.11 ms / 98.94 ms</td><td>Passed</td></tr>
+      <tr><td>Accepted Decisions / Deliberate Conflicts</td><td>120 / 120 accepted; 20 / 20 HTTP 409</td><td>100% reconciled</td></tr>
+      <tr><td>Unexpected Failures / Timeouts / Unacked</td><td><strong>0 (0.00%)</strong> / 0 / 0</td><td>Target &lt; 1% (Passed)</td></tr>
+    </tbody>
+  </table>
+  <p><em>Note on Docker Engine:</em> Docker Desktop daemon was not running in the exam lab workstation session, so the 1,000-op load test was executed locally against the NestJS server while all distributed Docker Compose, NGINX, PostgreSQL 17, Redis 7, Prometheus (<code>ops/prometheus.yml</code>, <code>ops/alerts.yml</code>), Grafana (<code>ops/board.json</code>), and GitHub Actions CI/CD (<code>.github/workflows/release.yml</code>) configurations were fixed, validated, and documented in <code>docs/OPERATIONS_GUIDE.md</code>.</p>
+  <p><strong>Automated Verification:</strong> <code>npm run check</code> (Prettier + TypeScript strict) passed with 0 errors; <code>npm test</code> executed <strong>30 automated tests</strong> (26 domain/planner/state-machine unit &amp; independent verification tests + 4 end-to-end HTTP/persistence/concurrency/SPA journeys) with <strong>30/30 passing</strong> in 4.05 s.</p>
+
+  <h2>6. Engineering Decisions, Self-Review &amp; AI Assistance Log</h2>
+  <ol>
+    <li><strong>Decision 1 — Exact Bitmask DP over Depth-Limited Search (Archival Assumption):</strong> <em>Constraint:</em> Up to 10 tests and budget 6 with shared patches and 1 blank allowance. <em>Options:</em> Depth-3 heuristic vs exact memoized DP. <em>Choice:</em> Exact DP keyed by <code>(worldBitmask, credits, availMask, blankAvail)</code>. <em>Reconsider if:</em> Collections exceed ~2,000 physical worlds where bitmask keys grow large.</li>
+    <li><strong>Decision 2 — Version-Scoped Redis Keys (<code>:live</code> vs <code>:v&lt;n&gt;</code>):</strong> <em>Constraint:</em> Historical queries must never pollute live views across replicas. <em>Choice:</em> Separate short-TTL live key invalidated on commit and longer-TTL immutable version keys. <em>Reconsider if:</em> Memory pressure requires LRU eviction tuning.</li>
+    <li><strong>Decision 3 — Full Canonical Command Idempotency:</strong> <em>Constraint:</em> Network retries must return the original success response, while key reuse with altered payload must fail <code>409</code>. <em>Choice:</em> Persist full command + snapshot in one PostgreSQL transaction under <code>pg_advisory_xact_lock</code> + <code>FOR UPDATE</code> and return <code>view(prev.snapshot)</code> on exact replay.</li>
+    <li><strong>AI Assistance &amp; Self-Review:</strong> AI assisted with auditing starter defects, drafting the DP planner, React interactive desk, and test scaffolding. Every generated calculation was independently verified via: (a) unmemoized brute-force decision tree comparison (Test 17), (b) zero-diff API vs evaluation parity check (<code>apiAgreementMaxDiff = 0</code>), (c) replay script divergence checks on both rehearsals, and (d) live HTTP E2E concurrency/idempotency tests. All Git commits trace cleanly from <code>starter-baseline</code> (<code>923fbab</code>) through <code>8db892f</code>, <code>2d731af</code>, and <code>fcd1e34</code>.</li>
+  </ol>
+</body>
+</html>
