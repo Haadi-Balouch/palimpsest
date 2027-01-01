@@ -57,9 +57,17 @@ jobs:
       - id: image
         run: |
           repo="ghcr.io/${GITHUB_REPOSITORY,,}"
-          docker build -t "$repo:$GITHUB_SHA" .
-          docker push "$repo:$GITHUB_SHA"
-          echo "ref=$(docker inspect --format='{{index .RepoDigests 0}}' "$repo:$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
+          docker build --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" -t "$repo:$GITHUB_SHA" -t "$repo:latest" .
+          push_out=$(docker push "$repo:$GITHUB_SHA" | tee /dev/stderr)
+          docker push "$repo:latest"
+          digest=$(echo "$push_out" | grep -oE 'sha256:[a-f0-9]{64}' | tail -n1 || true)
+          if [ -n "$digest" ]; then
+            ref="$repo@$digest"
+          else
+            ref=$(docker inspect --format='{{if .RepoDigests}}{{index .RepoDigests 0}}{{else}}{{.Id}}{{end}}' "$repo:$GITHUB_SHA")
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "Published immutable image: $ref"
   deploy-staging:
     if: vars.ENABLE_RELEASE == 'yes'
     needs: publish
