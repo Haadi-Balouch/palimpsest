@@ -1,11 +1,43 @@
 {
-  "version": "logit-1",
-  "w": [
-    -2.798341906666752,
-    3.7573145194124864,
-    3.385013192620149,
-    -2.3300857622448325
+  "version": "logit-2",
+  "kind": "logistic",
+  "trainingInputs": {
+    "file": "data/archive.json",
+    "fitBatches": "1-75",
+    "devBatches": "76-90",
+    "refitBatches": "1-90",
+    "evalBatches": "91-120"
+  },
+  "featureOrder": [
+    "bias",
+    "ink",
+    "fibres",
+    "gap"
   ],
-  "brier": 0.15953861292887558,
-  "trainingRows": 1620
+  "transformations": {
+    "ink": "clamp(ink, 0, 100) / 100",
+    "fibres": "clamp(fibres, 0, 100) / 100",
+    "gap": "clamp(gap, 0, 25) / 25",
+    "probabilityBounds": "[1e-9, 1 - 1e-9]"
+  },
+  "hyperparameters": {
+    "epochs": 200,
+    "learningRate": 0.025,
+    "l2": 0
+  },
+  "seed": "deterministic-order-no-rng",
+  "trainCommand": "npm run train",
+  "w": [
+    -2.798341906666754,
+    3.7573145194124864,
+    3.38501319262015,
+    -2.330085762244831
+  ],
+  "brier": 0.15953861292887564,
+  "trainingRows": 1620,
+  "devComparison": {
+    "constant": 0.24509245541838098,
+    "logistic": 0.1846379952643052,
+    "polyLogistic": 0.1854032214448783
+  }
 }
