@@ -5,16 +5,18 @@
   },
   "item": [
     {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/health"
+      }
+    },
+    {
       "name": "Sign in",
       "request": {
         "method": "POST",
         "url": "{{base}}/login",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
         "body": {
           "mode": "raw",
           "raw": "{\"name\": \"{{role}}\", \"password\": \"{{password}}\"}"
@@ -38,31 +40,19 @@
         "method": "GET",
         "url": "{{base}}/api/collection",
         "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          },
-          {
-            "key": "Authorization",
-            "value": "Bearer {{token}}"
-          }
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
         ]
       }
     },
     {
-      "name": "Folio",
+      "name": "Folio (Live or ?at=version)",
       "request": {
         "method": "GET",
         "url": "{{base}}/api/folio/{{folio}}",
         "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          },
-          {
-            "key": "Authorization",
-            "value": "Bearer {{token}}"
-          }
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
         ]
       }
     },
@@ -72,18 +62,72 @@
         "method": "POST",
         "url": "{{base}}/api/folio/{{folio}}",
         "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          },
-          {
-            "key": "Authorization",
-            "value": "Bearer {{token}}"
-          }
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
         ],
         "body": {
           "mode": "raw",
           "raw": "{\"action\": \"open\", \"version\": 0, \"key\": \"{{$guid}}\"}"
+        }
+      }
+    },
+    {
+      "name": "Authorise T4",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/folio/{{folio}}",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"action\": \"authorise\", \"test\": \"T4\", \"version\": 1, \"key\": \"{{$guid}}\"}"
+        }
+      }
+    },
+    {
+      "name": "Record T4 yes",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/folio/{{folio}}",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"action\": \"record\", \"test\": \"T4\", \"answer\": \"yes\", \"version\": 2, \"key\": \"{{$guid}}\"}"
+        }
+      }
+    },
+    {
+      "name": "Revise reading",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/folio/{{folio}}",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"action\": \"revise\", \"test\": \"T4\", \"answer\": \"no\", \"reason\": \"Second reading of archived image.\", \"version\": 3, \"key\": \"{{$guid}}\"}"
+        }
+      }
+    },
+    {
+      "name": "Check Arrangement",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/folio/{{folio}}/check",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"key\": \"A+.Q+.D+.I+.O+.H+/B+.W+.E+.N+.P+.G+\"}"
         }
       }
     },
@@ -93,14 +137,8 @@
         "method": "GET",
         "url": "{{base}}/api/folio/{{folio}}/plan",
         "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          },
-          {
-            "key": "Authorization",
-            "value": "Bearer {{token}}"
-          }
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
         ]
       }
     },
@@ -110,55 +148,28 @@
         "method": "GET",
         "url": "{{base}}/api/folio/{{folio}}/events",
         "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          },
-          {
-            "key": "Authorization",
-            "value": "Bearer {{token}}"
-          }
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
         ]
       }
     },
     {
-      "name": "Analysis",
+      "name": "Analysis (optional ?at=&omit=&allowance=)",
       "request": {
         "method": "GET",
         "url": "{{base}}/api/folio/{{folio}}/analysis",
         "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          },
-          {
-            "key": "Authorization",
-            "value": "Bearer {{token}}"
-          }
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
         ]
       }
     }
   ],
   "variable": [
-    {
-      "key": "base",
-      "value": "http://127.0.0.1:3000"
-    },
-    {
-      "key": "role",
-      "value": "curator"
-    },
-    {
-      "key": "password",
-      "value": ""
-    },
-    {
-      "key": "folio",
-      "value": "postman"
-    },
-    {
-      "key": "token",
-      "value": ""
-    }
+    { "key": "base", "value": "http://127.0.0.1:3000" },
+    { "key": "role", "value": "curator" },
+    { "key": "password", "value": "curator-local" },
+    { "key": "folio", "value": "postman" },
+    { "key": "token", "value": "" }
   ]
 }

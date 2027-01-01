@@ -8,6 +8,7 @@ x-api: &api
     CURATOR_PASSWORD: ${CURATOR_PASSWORD:?}
     EXAMINER_PASSWORD: ${EXAMINER_PASSWORD:?}
     HISTORIAN_PASSWORD: ${HISTORIAN_PASSWORD:?}
+    RELEASE_ID: ${RELEASE_ID:-1.0.0-local}
   depends_on:
     db:
       condition: service_healthy
@@ -34,8 +35,17 @@ services:
       retries: 30
   cache:
     image: redis:7-alpine
-  east: *api
-  west: *api
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  east:
+    <<: *api
+    hostname: east
+  west:
+    <<: *api
+    hostname: west
   edge:
     image: nginx:alpine
     ports: ["127.0.0.1:8080:80"]
@@ -45,7 +55,9 @@ services:
       west: {condition: service_healthy}
   prometheus:
     image: prom/prometheus:v3.5.0
-    volumes: ["./ops/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    volumes:
+      - ./ops/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./ops/alerts.yml:/etc/prometheus/alerts.yml:ro
     ports: ["127.0.0.1:9090:9090"]
   grafana:
     image: grafana/grafana:12.1.0
